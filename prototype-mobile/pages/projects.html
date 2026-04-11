@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>项目管理 - BizPilot AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                            600: '#475569',
+                            500: '#64748b',
+                            400: '#94a3b8',
+                            300: '#cbd5e1',
+                            200: '#e2e8f0',
+                            100: '#f1f5f9',
+                            50: '#f8fafc'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+            min-height: 100vh;
+        }
+        
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        .glass-card {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+        }
+        
+        .filter-tab {
+            transition: all 0.2s ease;
+            position: relative;
+        }
+        .filter-tab.active {
+            color: #f8fafc;
+        }
+        .filter-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 3px;
+            background: #3b82f6;
+            border-radius: 2px;
+        }
+        
+        .project-card {
+            transition: all 0.3s ease;
+        }
+        .project-card:active {
+            transform: scale(0.98);
+        }
+        
+        .progress-bar {
+            background: rgba(51, 65, 85, 0.5);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        
+        .priority-badge {
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-weight: 500;
+        }
+        
+        .fab-button {
+            background: linear-gradient(135deg, #3b82f6, #6366f1);
+            box-shadow: 0 8px 24px rgba(59, 130, 246, 0.4);
+            transition: all 0.3s ease;
+        }
+        .fab-button:active {
+            transform: scale(0.95);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        
+        .tabbar {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(51, 65, 85, 0.5);
+        }
+        
+        .tab-item {
+            transition: all 0.3s ease;
+        }
+        .tab-item.active {
+            color: #3b82f6;
+        }
+        .tab-item.active .tab-icon {
+            background: rgba(59, 130, 246, 0.15);
+        }
+        
+        .tab-icon {
+            transition: all 0.3s ease;
+        }
+        
+        .avatar-stack {
+            display: flex;
+        }
+        .avatar-stack .avatar {
+            margin-left: -8px;
+            border: 2px solid #1e293b;
+        }
+        .avatar-stack .avatar:first-child {
+            margin-left: 0;
+        }
+    </style>
+</head>
+<body class="no-scrollbar">
+    <!-- Status Bar -->
+    <div class="h-12 px-6 flex items-center justify-between bg-slate-900/80 backdrop-blur-xl sticky top-0 z-50">
+        <div class="text-sm font-medium">9:41</div>
+        <div class="flex items-center gap-1.5">
+            <i class="fas fa-signal text-xs"></i>
+            <i class="fas fa-wifi text-xs"></i>
+            <i class="fas fa-battery-full text-xs"></i>
+        </div>
+    </div>
+    
+    <!-- Header -->
+    <header class="px-4 py-4 bg-slate-900/80 backdrop-blur-xl sticky top-12 z-40">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h1 class="text-xl font-bold text-white">项目管理</h1>
+                <p class="text-slate-500 text-xs">4个项目进行中</p>
+            </div>
+            <button class="w-10 h-10 glass-card rounded-xl flex items-center justify-center">
+                <i class="fas fa-search text-slate-400"></i>
+            </button>
+        </div>
+        
+        <!-- Filter Tabs -->
+        <div class="flex gap-6 border-b border-slate-800">
+            <button class="filter-tab active text-slate-400 py-2 text-sm font-medium" onclick="setFilter(this, 'all')">全部</button>
+            <button class="filter-tab text-slate-500 py-2 text-sm font-medium" onclick="setFilter(this, 'active')">进行中</button>
+            <button class="filter-tab text-slate-500 py-2 text-sm font-medium" onclick="setFilter(this, 'done')">已完成</button>
+            <button class="filter-tab text-slate-500 py-2 text-sm font-medium" onclick="setFilter(this, 'paused')">已暂停</button>
+        </div>
+    </header>
+    
+    <!-- Main Content -->
+    <main class="pb-28 pt-4 px-4 space-y-4">
+        <!-- Project 1: Q2 Marketing Campaign -->
+        <div class="project-card glass-card rounded-2xl p-4">
+            <div class="flex items-start justify-between mb-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-cyan-400 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-bullhorn text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-white font-semibold">Q2 市场营销活动</h3>
+                        <p class="text-slate-500 text-xs">企业增长部</p>
+                    </div>
+                </div>
+                <span class="priority-badge bg-orange-500/20 text-orange-400">高优先级</span>
+            </div>
+            
+            <div class="mb-3">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-slate-400 text-xs">进度</span>
+                    <span class="text-white text-sm font-medium">68%</span>
+                </div>
+                <div class="progress-bar h-2 w-full">
+                    <div class="progress-fill bg-gradient-to-r from-blue-500 to-cyan-400" style="width: 68%"></div>
+                </div>
+            </div>
+            
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-1.5 text-slate-400">
+                        <i class="fas fa-tasks text-xs"></i>
+                        <span class="text-xs">12/18 任务</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-slate-400">
+                        <i class="fas fa-calendar text-xs"></i>
+                        <span class="text-xs">剩余 15 天</span>
+                    </div>
+                </div>
+                <div class="avatar-stack">
+                    <div class="avatar w-7 h-7 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
+                        <span class="text-[10px] font-medium text-white">林</span>
+                    </div>
+                    <div class="avatar w-7 h-7 rounded-full bg-gradient-to-br from-green-500 to-emerald-400 flex items-center justify-center">
+                        <span class="text-[10px] font-medium text-white">王</span>
+                    </div>
+                    <div class="avatar w-7 h-7 rounded-full bg-gradient-to-br from-orange-500 to-amber-400 flex items-center justify-center">
+                        <span class="text-[10px] font-medium text-white">陈</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Project 2: Product Launch v2.0 -->
+        <div class="project-card glass-card rounded-2xl p-4">
+            <div class="flex items-start justify-between mb-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-indigo-500 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-rocket text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-white font-semibold">产品发布 v2.0</h3>
+                        <p class="text-slate-500 text-xs">产品研发部</p>
+                    </div>
+                </div>
+                <span class="priority-badge bg-red-500/20 text-red-400">紧急</span>
+            </div>
+            
+            <div class="mb-3">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-slate-400 text-xs">进度</span>
+                    <span class="text-white text-sm font-medium">85%</span>
+                </div>
+                <div class="progress-bar h-2 w-full">
+                    <div class="progress-fill bg-gradient-to-r from-purple-500 to-indigo-500" style="width: 85%"></div>
+                </div>
+            </div>
+            
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-1.5 text-slate-400">
+                        <i class="fas fa-tasks text-xs"></i>
+                        <span class="text-xs">17/20 任务</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-slate-400">
+                        <i class="fas fa-calendar text-xs"></i>
+                        <span class="text-xs">剩余 7 天</span>
+                    </div>
+                </div>
+                <div class="avatar-stack">
+                    <div class="avatar w-7 h-7 rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center">
+                        <span class="text-[10px] font-medium text-white">张</span>
+                    </div>
+                    <div class="avatar w-7 h-7 rounded-full bg-gradient-to-br from-pink-500 to-rose-400 flex items-center justify-center">
+                        <span class="text-[10px] font-medium text-white">李</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Project 3: Onboarding Flow -->
+        <div class="project-card glass-card rounded-2xl p-4">
+            <div class="flex items-start justify-between mb-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 bg-gradient-to-br from-green-500 to-emerald-400 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-user-plus text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-white font-semibold">新用户引导流程</h3>
+                        <p class="text-slate-500 text-xs">产品设计部</p>
+                    </div>
+                </div>
+                <span class="priority-badge bg-green-500/20 text-green-400">中优先级</span>
+            </div>
+            
+            <div class="mb-3">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-slate-400 text-xs">进度</span>
+                    <span class="text-white text-sm font-medium">45%</span>
+                </div>
+                <div class="progress-bar h-2 w-full">
+                    <div class="progress-fill bg-gradient-to-r from-green-500 to-emerald-400" style="width: 45%"></div>
+                </div>
+            </div>
+            
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-1.5 text-slate-400">
+                        <i class="fas fa-tasks text-xs"></i>
+                        <span class="text-xs">9/20 任务</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-slate-400">
+                        <i class="fas fa-calendar text-xs"></i>
+                        <span class="text-xs">剩余 28 天</span>
+                    </div>
+                </div>
+                <div class="avatar-stack">
+                    <div class="avatar w-7 h-7 rounded-full bg-gradient-to-br from-yellow-500 to-orange-400 flex items-center justify-center">
+                        <span class="text-[10px] font-medium text-white">赵</span>
+                    </div>
+                    <div class="avatar w-7 h-7 rounded-full bg-gradient-to-br from-teal-500 to-cyan-400 flex items-center justify-center">
+                        <span class="text-[10px] font-medium text-white">周</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Project 4: Annual Report -->
+        <div class="project-card glass-card rounded-2xl p-4">
+            <div class="flex items-start justify-between mb-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 bg-gradient-to-br from-amber-500 to-orange-400 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-file-alt text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-white font-semibold">年度经营报告</h3>
+                        <p class="text-slate-400 text-xs">总裁办公室</p>
+                    </div>
+                </div>
+                <span class="priority-badge bg-slate-500/20 text-slate-400">低优先级</span>
+            </div>
+            
+            <div class="mb-3">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-slate-400 text-xs">进度</span>
+                    <span class="text-white text-sm font-medium">30%</span>
+                </div>
+                <div class="progress-bar h-2 w-full">
+                    <div class="progress-fill bg-gradient-to-r from-amber-500 to-orange-400" style="width: 30%"></div>
+                </div>
+            </div>
+            
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-1.5 text-slate-400">
+                        <i class="fas fa-tasks text-xs"></i>
+                        <span class="text-xs">6/20 任务</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-slate-400">
+                        <i class="fas fa-calendar text-xs"></i>
+                        <span class="text-xs">剩余 45 天</span>
+                    </div>
+                </div>
+                <div class="avatar-stack">
+                    <div class="avatar w-7 h-7 rounded-full bg-gradient-to-br from-slate-500 to-slate-600 flex items-center justify-center">
+                        <span class="text-[10px] font-medium text-white">张</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Stats Summary -->
+        <div class="glass-card rounded-2xl p-4">
+            <h3 class="text-white font-semibold mb-4">本周概览</h3>
+            <div class="grid grid-cols-3 gap-3">
+                <div class="text-center p-3 bg-slate-800/50 rounded-xl">
+                    <div class="text-2xl font-bold text-green-400">8</div>
+                    <div class="text-slate-500 text-xs">已完成</div>
+                </div>
+                <div class="text-center p-3 bg-slate-800/50 rounded-xl">
+                    <div class="text-2xl font-bold text-blue-400">15</div>
+                    <div class="text-slate-500 text-xs">进行中</div>
+                </div>
+                <div class="text-center p-3 bg-slate-800/50 rounded-xl">
+                    <div class="text-2xl font-bold text-orange-400">3</div>
+                    <div class="text-slate-500 text-xs">待审核</div>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- FAB Button -->
+    <button class="fab-button fixed right-5 bottom-24 w-14 h-14 rounded-full flex items-center justify-center z-40">
+        <i class="fas fa-plus text-white text-xl"></i>
+    </button>
+    
+    <!-- TabBar -->
+    <nav class="tabbar fixed bottom-0 left-0 right-0 h-20 px-2 flex items-center justify-around z-50">
+        <button onclick="navigateTo('home')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-home"></i>
+            </div>
+            <span class="text-[10px] font-medium">首页</span>
+        </button>
+        
+        <button onclick="navigateTo('ai-assistant')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-robot"></i>
+            </div>
+            <span class="text-[10px] font-medium">AI助手</span>
+        </button>
+        
+        <button onclick="navigateTo('analytics')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-chart-pie"></i>
+            </div>
+            <span class="text-[10px] font-medium">数据</span>
+        </button>
+        
+        <button onclick="navigateTo('projects')" class="tab-item active flex flex-col items-center gap-1 py-2 px-4">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center bg-blue-500/15">
+                <i class="fas fa-tasks text-blue-400"></i>
+            </div>
+            <span class="text-[10px] font-medium">任务</span>
+        </button>
+        
+        <button onclick="navigateTo('more')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-ellipsis-h"></i>
+            </div>
+            <span class="text-[10px] font-medium">更多</span>
+        </button>
+    </nav>
+    
+    <script>
+        function navigateTo(page) {
+            if (window.parent !== window) {
+                window.parent.postMessage({ type: 'navigate', page: page }, '*');
+            } else {
+                window.location.href = page + '.html';
+            }
+        }
+        
+        function setFilter(element, type) {
+            document.querySelectorAll('.filter-tab').forEach(tab => tab.classList.remove('active'));
+            element.classList.add('active');
+            
+            // Filter animation
+            const cards = document.querySelectorAll('.project-card');
+            cards.forEach(card => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(10px)';
+                setTimeout(() => {
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, 100);
+            });
+        }
+    </script>
+</body>
+</html>

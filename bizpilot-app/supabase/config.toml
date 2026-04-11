@@ -1,0 +1,81 @@
+# Supabase 配置文件
+# BizPilot AI Project Configuration
+
+[project]
+id = "bafeelbyfmsjspapvtzr"
+name = "BizPilot AI"
+region = "ap-east-1"
+
+[api]
+enabled = true
+port = 54321
+max_rows = 1000
+
+[studio]
+enabled = true
+port = 54323
+
+[inbucket]
+enabled = true
+port = 54324
+smtp_port = 54325
+pop3_port = 54326
+
+[db]
+port = 54322
+major_version = 15
+shadow_port = 54320
+
+[db.pooler]
+enabled = false
+port = 54329
+pool_mode = "transaction"
+default_pool_size = 20
+
+[realtime]
+enabled = true
+port = 54327
+
+[auth]
+enabled = true
+site_url = "https://bizpilot-ai.app"
+additional_redirect_urls = ["https://bizpilot-ai.app"]
+jwt_expiry = 3600
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = false
+
+[auth.phone]
+enabled = false
+
+[edge_runtime]
+enabled = true
+port = 54325
+
+[analytics]
+enabled = true
+port = 54328
+backend = "postgres"
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
+
+# 存储桶配置
+[storage.buckets]
+  [storage.buckets.avatars]
+  id = "avatars"
+  name = "avatars"
+  public = false
+
+  [storage.buckets.documents]
+  id = "documents"
+  name = "documents"
+  public = false
+
+# Edge Runtime 环境变量（部署时请在 Supabase Dashboard 设置）
+[edge_runtime.env]
+OPENAI_API_KEY = "your-openai-api-key-here"

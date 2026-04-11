@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BizPilot AI - AI驱动的商业指挥中心</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* iPhone 16 Frame */
+        .iphone-frame {
+            width: 390px;
+            height: 844px;
+            background: #1a1a1a;
+            border-radius: 54px;
+            padding: 12px;
+            box-shadow: 
+                0 0 0 1px rgba(255,255,255,0.1),
+                0 25px 50px -12px rgba(0,0,0,0.8),
+                inset 0 1px 0 rgba(255,255,255,0.1);
+            position: relative;
+        }
+        
+        .iphone-screen {
+            width: 100%;
+            height: 100%;
+            border-radius: 44px;
+            overflow: hidden;
+            background: #0f172a;
+            position: relative;
+        }
+        
+        /* Dynamic Island */
+        .dynamic-island {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 126px;
+            height: 37px;
+            background: #000;
+            border-radius: 24px;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 12px;
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 5px rgba(59, 130, 246, 0.3); }
+            50% { box-shadow: 0 0 15px rgba(59, 130, 246, 0.6); }
+        }
+        
+        .dynamic-island::before {
+            content: '';
+            position: absolute;
+            left: 12px;
+            width: 12px;
+            height: 12px;
+            background: radial-gradient(circle, #1d4ed8 0%, #1e40af 100%);
+            border-radius: 50%;
+            box-shadow: 0 0 4px rgba(59, 130, 246, 0.5);
+        }
+        
+        /* iframe container */
+        .iframe-container {
+            width: 100%;
+            height: 100%;
+            border-radius: 44px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .iframe-container iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            border-radius: 44px;
+        }
+        
+        /* Loading overlay */
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            opacity: 1;
+            transition: opacity 0.5s ease;
+        }
+        
+        .loading-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        /* Loading spinner */
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(59, 130, 246, 0.2);
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Background decorations */
+        .bg-glow {
+            position: fixed;
+            width: 600px;
+            height: 600px;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.3;
+            pointer-events: none;
+            animation: float 8s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-30px); }
+        }
+        
+        .glow-1 {
+            background: #3b82f6;
+            top: -200px;
+            left: -200px;
+        }
+        
+        .glow-2 {
+            background: #8b5cf6;
+            bottom: -200px;
+            right: -200px;
+            animation-delay: -4s;
+        }
+        
+        /* Navigation dots */
+        .nav-dots {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+            padding: 12px 20px;
+            background: rgba(30, 41, 59, 0.8);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid rgba(51, 65, 85, 0.5);
+        }
+        
+        .nav-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #475569;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+        
+        .nav-dot:hover {
+            background: #64748b;
+            transform: scale(1.2);
+        }
+        
+        .nav-dot.active {
+            background: #3b82f6;
+            width: 24px;
+            border-radius: 5px;
+        }
+        
+        .nav-dot::after {
+            content: attr(data-label);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 4px 8px;
+            background: rgba(15, 23, 42, 0.9);
+            border-radius: 6px;
+            font-size: 10px;
+            color: #f8fafc;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.2s ease;
+            margin-bottom: 8px;
+        }
+        
+        .nav-dot:hover::after {
+            opacity: 1;
+        }
+        
+        /* Page indicator */
+        .page-indicator {
+            position: fixed;
+            bottom: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #94a3b8;
+            font-size: 12px;
+            font-weight: 500;
+            background: rgba(15, 23, 42, 0.8);
+            padding: 6px 16px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+        
+        /* Store badges */
+        .store-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+            border-radius: 12px;
+            color: #f8fafc;
+            text-decoration: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .store-badge::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            transition: left 0.5s ease;
+        }
+        
+        .store-badge:hover::before {
+            left: 100%;
+        }
+        
+        .store-badge:hover {
+            background: rgba(59, 130, 246, 0.2);
+            border-color: #3b82f6;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(59, 130, 246, 0.2);
+        }
+        
+        /* Header section */
+        .header-content {
+            position: fixed;
+            top: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 10;
+        }
+        
+        .logo-container {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            box-shadow: 0 20px 40px rgba(59, 130, 246, 0.3);
+            animation: logo-pulse 3s ease-in-out infinite;
+        }
+        
+        @keyframes logo-pulse {
+            0%, 100% { box-shadow: 0 20px 40px rgba(59, 130, 246, 0.3); }
+            50% { box-shadow: 0 20px 60px rgba(59, 130, 246, 0.5); }
+        }
+        
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: rgba(30, 41, 59, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+            border-radius: 12px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 1000;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+        
+        .toast.success {
+            border-color: rgba(34, 197, 94, 0.5);
+        }
+        
+        .toast.success .toast-icon {
+            color: #22c55e;
+        }
+        
+        .toast.error {
+            border-color: rgba(239, 68, 68, 0.5);
+        }
+        
+        .toast.error .toast-icon {
+            color: #ef4444;
+        }
+        
+        /* Slide transition for iframe */
+        .iframe-container.slide-left iframe {
+            animation: slideFromRight 0.3s ease;
+        }
+        
+        .iframe-container.slide-right iframe {
+            animation: slideFromLeft 0.3s ease;
+        }
+        
+        @keyframes slideFromRight {
+            from { transform: translateX(100%); opacity: 0.5; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        @keyframes slideFromLeft {
+            from { transform: translateX(-100%); opacity: 0.5; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">
+        <i class="toast-icon fas fa-check-circle"></i>
+        <span id="toast-message" class="text-white text-sm">操作成功</span>
+    </div>
+    
+    <!-- Background Glows -->
+    <div class="bg-glow glow-1"></div>
+    <div class="bg-glow glow-2"></div>
+    
+    <!-- Header -->
+    <div class="header-content">
+        <div class="logo-container">
+            <i class="fas fa-rocket text-white text-3xl"></i>
+        </div>
+        <h1 class="text-3xl font-bold text-white mb-2">BizPilot AI</h1>
+        <p class="text-slate-400 text-sm">AI驱动的商业指挥中心</p>
+    </div>
+    
+    <!-- Main Container -->
+    <div class="min-h-screen flex items-center justify-center pt-48 pb-32 px-4">
+        <div class="iphone-frame">
+            <div class="dynamic-island"></div>
+            <div class="volume-buttons" style="position: absolute; left: -3px; top: 180px; width: 3px; height: 35px; background: #2a2a2a; border-radius: 2px 0 0 2px;"></div>
+            <div class="power-button" style="position: absolute; right: -3px; top: 200px; width: 3px; height: 50px; background: #2a2a2a; border-radius: 0 2px 2px 0;"></div>
+            <div class="iframe-container" id="iframe-container">
+                <!-- Loading Overlay -->
+                <div class="loading-overlay" id="loading">
+                    <div class="spinner"></div>
+                    <p class="text-white mt-4 text-sm">加载中...</p>
+                </div>
+                <iframe id="app-frame" src="pages/home.html" name="app-frame"></iframe>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Page Indicator -->
+    <div class="page-indicator" id="page-indicator">首页 / 5</div>
+    
+    <!-- Navigation Dots -->
+    <div class="nav-dots">
+        <div class="nav-dot active" data-page="home" data-label="首页" title="首页"></div>
+        <div class="nav-dot" data-page="ai-assistant" data-label="AI助手" title="AI助手"></div>
+        <div class="nav-dot" data-page="analytics" data-label="数据分析" title="数据分析"></div>
+        <div class="nav-dot" data-page="projects" data-label="项目管理" title="项目管理"></div>
+        <div class="nav-dot" data-page="more" data-label="更多" title="更多"></div>
+    </div>
+    
+    <!-- Store Badges -->
+    <div class="fixed bottom-32 left-1/2 -translate-x-1/2 flex flex-wrap justify-center gap-3 max-w-md px-4">
+        <a href="#appstore" class="store-badge" onclick="showToast('App Store 下载即将推出', 'success'); return false;">
+            <i class="fab fa-apple text-xl"></i>
+            <div class="text-left">
+                <div class="text-[10px] opacity-70">Download on the</div>
+                <div class="text-sm font-semibold">App Store</div>
+            </div>
+        </a>
+        <a href="#googleplay" class="store-badge" onclick="showToast('Google Play 下载即将推出', 'success'); return false;">
+            <i class="fab fa-google-play text-xl"></i>
+            <div class="text-left">
+                <div class="text-[10px] opacity-70">GET IT ON</div>
+                <div class="text-sm font-semibold">Google Play</div>
+            </div>
+        </a>
+    </div>
+    
+    <!-- CTA Button -->
+    <a href="pages/home.html" class="fixed top-6 right-6 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white text-sm font-medium rounded-xl transition-all duration-300 flex items-center gap-2 z-20 group">
+        <i class="fas fa-play"></i>
+        7天免费试用
+        <span class="absolute -bottom-8 left-1/2 -translate-x-1/2 text-[10px] text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">点击了解详情</span>
+    </a>
+    
+    <script>
+        // Page configuration
+        const pages = ['home', 'ai-assistant', 'analytics', 'projects', 'more'];
+        const pageNames = ['首页', 'AI助手', '数据分析', '项目管理', '更多'];
+        let currentPage = 0;
+        let previousPage = 0;
+        
+        // DOM elements
+        const iframe = document.getElementById('app-frame');
+        const iframeContainer = document.getElementById('iframe-container');
+        const dots = document.querySelectorAll('.nav-dot');
+        const indicator = document.getElementById('page-indicator');
+        const loading = document.getElementById('loading');
+        
+        // Toast notification
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+            const toastIcon = toast.querySelector('.toast-icon');
+            
+            toastMessage.textContent = message;
+            toast.className = `toast ${type}`;
+            
+            if (type === 'success') {
+                toastIcon.className = 'toast-icon fas fa-check-circle';
+            } else if (type === 'error') {
+                toastIcon.className = 'toast-icon fas fa-exclamation-circle';
+            } else {
+                toastIcon.className = 'toast-icon fas fa-info-circle';
+            }
+            
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Show loading
+        function showLoading() {
+            loading.classList.remove('hidden');
+        }
+        
+        // Hide loading
+        function hideLoading() {
+            loading.classList.add('hidden');
+        }
+        
+        // Navigate to page
+        function navigateToPage(pageName, direction = 'left') {
+            previousPage = currentPage;
+            const pageIndex = pages.indexOf(pageName);
+            
+            // Determine direction
+            if (pageIndex > currentPage) {
+                direction = 'left';
+            } else if (pageIndex < currentPage) {
+                direction = 'right';
+            }
+            
+            // Add transition class
+            iframeContainer.classList.remove('slide-left', 'slide-right');
+            void iframeContainer.offsetWidth; // Trigger reflow
+            iframeContainer.classList.add(direction === 'left' ? 'slide-left' : 'slide-right');
+            
+            // Show loading
+            showLoading();
+            
+            // Navigate
+            iframe.src = `pages/${pageName}.html`;
+            updateDots(pageIndex);
+            
+            // Save to localStorage
+            localStorage.setItem('bizpilot_current_page', pageName);
+        }
+        
+        function updateDots(index) {
+            currentPage = index;
+            dots.forEach((dot, i) => {
+                dot.classList.toggle('active', i === index);
+            });
+            indicator.textContent = `${pageNames[index]} / ${pages.length}`;
+        }
+        
+        // Click handlers for dots
+        dots.forEach((dot) => {
+            dot.addEventListener('click', () => {
+                const pageName = dot.dataset.page;
+                const direction = pages.indexOf(pageName) > currentPage ? 'left' : 'right';
+                navigateToPage(pageName, direction);
+                showToast(`切换到${dot.dataset.label}`, 'info');
+            });
+        });
+        
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+                const next = (currentPage + 1) % pages.length;
+                navigateToPage(pages[next], 'left');
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+                const prev = (currentPage - 1 + pages.length) % pages.length;
+                navigateToPage(pages[prev], 'right');
+            } else if (e.key === '1') {
+                navigateToPage('home', 'right');
+            } else if (e.key === '2') {
+                navigateToPage('ai-assistant', 'left');
+            } else if (e.key === '3') {
+                navigateToPage('analytics', 'left');
+            }
+        });
+        
+        // Listen for iframe load complete
+        iframe.addEventListener('load', () => {
+            hideLoading();
+        });
+        
+        // Listen for messages from iframe pages
+        window.addEventListener('message', (e) => {
+            if (e.data && e.data.type) {
+                switch (e.data.type) {
+                    case 'navigate':
+                        navigateToPage(e.data.page);
+                        break;
+                    case 'toast':
+                        showToast(e.data.message, e.data.toastType || 'success');
+                        break;
+                    case 'loading':
+                        if (e.data.show) {
+                            showLoading();
+                        } else {
+                            hideLoading();
+                        }
+                        break;
+                }
+            }
+        });
+        
+        // Touch swipe support
+        let touchStartX = 0;
+        let touchEndX = 0;
+        let touchStartY = 0;
+        let touchEndY = 0;
+        let isSwiping = false;
+        
+        document.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+            touchStartY = e.changedTouches[0].screenY;
+            isSwiping = false;
+        }, { passive: true });
+        
+        document.addEventListener('touchmove', (e) => {
+            const diffX = Math.abs(touchStartX - e.changedTouches[0].screenX);
+            const diffY = Math.abs(touchStartY - e.changedTouches[0].screenY);
+            if (diffX > 10 || diffY > 10) {
+                isSwiping = true;
+            }
+        }, { passive: true });
+        
+        document.addEventListener('touchend', (e) => {
+            if (!isSwiping) return;
+            
+            touchEndX = e.changedTouches[0].screenX;
+            touchEndY = e.changedTouches[0].screenY;
+            handleSwipe();
+        }, { passive: true });
+        
+        function handleSwipe() {
+            const swipeThreshold = 50;
+            const diffX = touchStartX - touchEndX;
+            const diffY = Math.abs(touchStartY - touchEndY);
+            
+            // Only horizontal swipe
+            if (diffY > Math.abs(diffX)) return;
+            
+            if (Math.abs(diffX) > swipeThreshold) {
+                if (diffX > 0) {
+                    // Swipe left - next page
+                    const next = (currentPage + 1) % pages.length;
+                    navigateToPage(pages[next], 'left');
+                } else {
+                    // Swipe right - previous page
+                    const prev = (currentPage - 1 + pages.length) % pages.length;
+                    navigateToPage(pages[prev], 'right');
+                }
+            }
+        }
+        
+        // Restore last page from localStorage
+        const savedPage = localStorage.getItem('bizpilot_current_page');
+        if (savedPage && pages.includes(savedPage)) {
+            navigateToPage(savedPage, 'right');
+        }
+        
+        // Initial hide loading after 1s
+        setTimeout(hideLoading, 1000);
+        
+        // Welcome message
+        setTimeout(() => {
+            showToast('欢迎使用 BizPilot AI！', 'success');
+        }, 1500);
+    </script>
+</body>
+</html>

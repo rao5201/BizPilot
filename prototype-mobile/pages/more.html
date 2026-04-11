@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>更多 - BizPilot AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                            600: '#475569',
+                            500: '#64748b',
+                            400: '#94a3b8',
+                            300: '#cbd5e1',
+                            200: '#e2e8f0',
+                            100: '#f1f5f9',
+                            50: '#f8fafc'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+            min-height: 100vh;
+        }
+        
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .glass-card {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+            transition: all 0.3s ease;
+        }
+        
+        .glass-card:hover {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+        
+        .menu-item {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        
+        .menu-item:active {
+            transform: scale(0.98);
+            background: rgba(59, 130, 246, 0.1);
+        }
+        
+        .menu-item:hover {
+            background: rgba(59, 130, 246, 0.1);
+        }
+        
+        .menu-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        
+        .menu-item:hover .menu-icon {
+            transform: scale(1.1);
+        }
+        
+        .tabbar {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(51, 65, 85, 0.5);
+        }
+        
+        .tab-item.active { color: #3b82f6; }
+        .tab-item.active .tab-icon { background: rgba(59, 130, 246, 0.15); }
+        
+        .avatar-ring {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            padding: 3px;
+        }
+        
+        .toggle-switch {
+            width: 48px;
+            height: 28px;
+            background: #334155;
+            border-radius: 14px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .toggle-switch.active {
+            background: #3b82f6;
+        }
+        
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            top: 3px;
+            left: 3px;
+            transition: all 0.3s ease;
+        }
+        
+        .toggle-switch.active::after {
+            left: 23px;
+        }
+        
+        .badge {
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+        
+        .badge-pro {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+        }
+        
+        .badge-new {
+            background: #3b82f6;
+            color: white;
+            animation: pulse-badge 2s ease infinite;
+        }
+        
+        @keyframes pulse-badge {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(51, 65, 85, 0.5), transparent);
+        }
+        
+        .page-toast {
+            position: fixed;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background: rgba(30, 41, 59, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+            border-radius: 12px;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 200;
+            opacity: 0;
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+        
+        .page-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        
+        .logout-btn {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .logout-btn:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+        
+        .logout-btn:active {
+            transform: scale(0.98);
+        }
+        
+        .storage-bar {
+            height: 6px;
+            background: rgba(51, 65, 85, 0.5);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        .storage-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+    </style>
+</head>
+<body class="no-scrollbar">
+    <!-- Toast -->
+    <div class="page-toast" id="page-toast">
+        <i class="fas fa-check-circle text-green-400"></i>
+        <span class="text-white text-sm" id="toast-text">操作成功</span>
+    </div>
+    
+    <!-- Status Bar -->
+    <div class="h-12 px-6 flex items-center justify-between bg-slate-900/80 backdrop-blur-xl sticky top-0 z-50">
+        <div class="text-sm font-medium">9:41</div>
+        <div class="flex items-center gap-1.5">
+            <i class="fas fa-signal text-xs"></i>
+            <i class="fas fa-wifi text-xs"></i>
+            <i class="fas fa-battery-full text-xs"></i>
+        </div>
+    </div>
+    
+    <!-- Main Content -->
+    <main class="pb-24 px-4 pt-4">
+        <!-- Profile Section -->
+        <div class="glass-card rounded-2xl p-5 mb-6">
+            <div class="flex items-center gap-4">
+                <div class="avatar-ring rounded-full">
+                    <div class="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center">
+                        <span class="text-2xl font-bold text-white">张</span>
+                    </div>
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center gap-2 mb-1">
+                        <h2 class="text-lg font-bold text-white">张明</h2>
+                        <span class="badge badge-pro">PRO</span>
+                    </div>
+                    <p class="text-slate-400 text-sm">zhangming@company.com</p>
+                    <p class="text-slate-500 text-xs mt-1">TechVista Technologies</p>
+                </div>
+                <button onclick="editProfile()" class="w-10 h-10 rounded-xl bg-slate-700/50 flex items-center justify-center">
+                    <i class="fas fa-edit text-slate-400 text-sm"></i>
+                </button>
+            </div>
+            
+            <!-- Stats Row -->
+            <div class="grid grid-cols-3 gap-4 mt-5 pt-4 border-t border-slate-700/50">
+                <div class="text-center">
+                    <div class="text-xl font-bold text-white">12</div>
+                    <div class="text-slate-500 text-xs">项目数</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-xl font-bold text-white">8</div>
+                    <div class="text-slate-500 text-xs">团队成员</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-xl font-bold text-white">¥999</div>
+                    <div class="text-slate-500 text-xs">本月收入</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="glass-card rounded-2xl p-4 mb-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-green-500/20 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-gem text-green-400"></i>
+                    </div>
+                    <div>
+                        <p class="text-white text-sm font-medium">升级到高级版</p>
+                        <p class="text-slate-500 text-xs">解锁全部功能</p>
+                    </div>
+                </div>
+                <button onclick="upgradePlan()" class="px-4 py-2 bg-gradient-to-r from-blue-500 to-purple-500 rounded-xl text-white text-sm font-medium">
+                    升级
+                </button>
+            </div>
+        </div>
+        
+        <!-- Menu Section 1: Features -->
+        <div class="glass-card rounded-2xl overflow-hidden mb-4">
+            <div class="p-4 border-b border-slate-700/50">
+                <h3 class="text-slate-400 text-xs font-medium uppercase tracking-wider">功能</h3>
+            </div>
+            
+            <div class="divide-y divide-slate-700/50">
+                <!-- Team -->
+                <div class="menu-item p-4 flex items-center gap-4" onclick="showToast('团队管理')">
+                    <div class="menu-icon bg-blue-500/20">
+                        <i class="fas fa-users text-blue-400"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-white text-sm font-medium">团队管理</p>
+                        <p class="text-slate-500 text-xs">管理团队成员和权限</p>
+                    </div>
+                    <i class="fas fa-chevron-right text-slate-600 text-sm"></i>
+                </div>
+                
+                <!-- Documents -->
+                <div class="menu-item p-4 flex items-center gap-4" onclick="showToast('文档扫描')">
+                    <div class="menu-icon bg-purple-500/20">
+                        <i class="fas fa-file-alt text-purple-400"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2">
+                            <p class="text-white text-sm font-medium">文档扫描</p>
+                            <span class="badge badge-new">NEW</span>
+                        </div>
+                        <p class="text-slate-500 text-xs">OCR文档识别</p>
+                    </div>
+                    <i class="fas fa-chevron-right text-slate-600 text-sm"></i>
+                </div>
+                
+                <!-- KPI -->
+                <div class="menu-item p-4 flex items-center gap-4" onclick="showToast('自定义KPI')">
+                    <div class="menu-icon bg-green-500/20">
+                        <i class="fas fa-chart-line text-green-400"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-white text-sm font-medium">自定义 KPI</p>
+                        <p class="text-slate-500 text-xs">设置个人指标</p>
+                    </div>
+                    <i class="fas fa-chevron-right text-slate-600 text-sm"></i>
+                </div>
+                
+                <!-- Reports -->
+                <div class="menu-item p-4 flex items-center gap-4" onclick="showToast('报告生成')">
+                    <div class="menu-icon bg-orange-500/20">
+                        <i class="fas fa-file-chart-line text-orange-400"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-white text-sm font-medium">AI 报告</p>
+                        <p class="text-slate-500 text-xs">生成商业分析报告</p>
+                    </div>
+                    <i class="fas fa-chevron-right text-slate-600 text-sm"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Menu Section 2: Settings -->
+        <div class="glass-card rounded-2xl overflow-hidden mb-4">
+            <div class="p-4 border-b border-slate-700/50">
+                <h3 class="text-slate-400 text-xs font-medium uppercase tracking-wider">设置</h3>
+            </div>
+            
+            <div class="divide-y divide-slate-700/50">
+                <!-- Notifications -->
+                <div class="p-4 flex items-center gap-4">
+                    <div class="menu-icon bg-slate-500/20">
+<i class="fas fa-bell text-slate-400"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-white text-sm font-medium">消息通知</p>
+                        <p class="text-slate-500 text-xs">推送和提醒设置</p>
+                    </div>
+                    <div class="toggle-switch active" id="toggle-notifications" onclick="toggleSwitch(this)"></div>
+                </div>
+                
+                <!-- Theme -->
+                <div class="menu-item p-4 flex items-center gap-4" onclick="showToast('主题设置')">
+                    <div class="menu-icon bg-indigo-500/20">
+                        <i class="fas fa-palette text-indigo-400"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-white text-sm font-medium">深色模式</p>
+                        <p class="text-slate-500 text-xs">当前：深色</p>
+                    </div>
+                    <i class="fas fa-chevron-right text-slate-600 text-sm"></i>
+                </div>
+                
+                <!-- Language -->
+                <div class="menu-item p-4 flex items-center gap-4" onclick="showToast('语言设置')">
+                    <div class="menu-icon bg-pink-500/20">
+                        <i class="fas fa-language text-pink-400"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-white text-sm font-medium">语言</p>
+                        <p class="text-slate-500 text-xs">简体中文</p>
+                    </div>
+                    <i class="fas fa-chevron-right text-slate-600 text-sm"></i>
+                </div>
+                
+                <!-- Security -->
+                <div class="menu-item p-4 flex items-center gap-4" onclick="showToast('安全设置')">
+                    <div class="menu-icon bg-red-500/20">
+                        <i class="fas fa-shield-alt text-red-400"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-white text-sm font-medium">隐私与安全</p>
+                        <p class="text-slate-500 text-xs">密码和双因素认证</p>
+                    </div>
+                    <i class="fas fa-chevron-right text-slate-600 text-sm"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Menu Section 3: Storage & Support -->
+        <div class="glass-card rounded-2xl overflow-hidden mb-4">
+            <div class="p-4 border-b border-slate-700/50">
+                <h3 class="text-slate-400 text-xs font-medium uppercase tracking-wider">其他</h3>
+            </div>
+            
+            <div class="divide-y divide-slate-700/50">
+                <!-- Storage -->
+                <div class="p-4 flex items-center gap-4">
+                    <div class="menu-icon bg-cyan-500/20">
+                        <i class="fas fa-cloud text-cyan-400"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex items-center justify-between mb-1">
+                            <p class="text-white text-sm font-medium">存储空间</p>
+                            <span class="text-slate-500 text-xs">2.4 GB / 5 GB</span>
+                        </div>
+                        <div class="storage-bar">
+                            <div class="storage-fill" style="width: 48%"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Help -->
+                <div class="menu-item p-4 flex items-center gap-4" onclick="showToast('帮助中心')">
+                    <div class="menu-icon bg-blue-500/20">
+                        <i class="fas fa-question-circle text-blue-400"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-white text-sm font-medium">帮助与支持</p>
+                        <p class="text-slate-500 text-xs">常见问题和联系客服</p>
+                    </div>
+                    <i class="fas fa-chevron-right text-slate-600 text-sm"></i>
+                </div>
+                
+                <!-- About -->
+                <div class="menu-item p-4 flex items-center gap-4" onclick="showToast('关于 BizPilot AI v1.0.0')">
+                    <div class="menu-icon bg-slate-500/20">
+                        <i class="fas fa-info-circle text-slate-400"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-white text-sm font-medium">关于</p>
+                        <p class="text-slate-500 text-xs">版本 1.0.0</p>
+                    </div>
+                    <i class="fas fa-chevron-right text-slate-600 text-sm"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Logout -->
+        <button onclick="logout()" class="logout-btn w-full rounded-2xl p-4 flex items-center justify-center gap-2">
+            <i class="fas fa-sign-out-alt text-red-400"></i>
+            <span class="text-red-400 text-sm font-medium">退出登录</span>
+        </button>
+    </main>
+    
+    <!-- TabBar -->
+    <nav class="tabbar fixed bottom-0 left-0 right-0 h-20 px-2 flex items-center justify-around z-50">
+        <button onclick="navigateTo('home')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-home"></i>
+            </div>
+            <span class="text-[10px] font-medium">首页</span>
+        </button>
+        
+        <button onclick="navigateTo('ai-assistant')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-robot"></i>
+            </div>
+            <span class="text-[10px] font-medium">AI助手</span>
+        </button>
+        
+        <button onclick="navigateTo('analytics')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-chart-pie"></i>
+            </div>
+            <span class="text-[10px] font-medium">数据</span>
+        </button>
+        
+        <button onclick="navigateTo('projects')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-tasks"></i>
+            </div>
+            <span class="text-[10px] font-medium">任务</span>
+        </button>
+        
+        <button class="tab-item active flex flex-col items-center gap-1 py-2 px-4">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center bg-blue-500/15">
+                <i class="fas fa-ellipsis-h text-blue-400"></i>
+            </div>
+            <span class="text-[10px] font-medium text-blue-400">更多</span>
+        </button>
+    </nav>
+    
+    <script>
+        function navigateTo(page) {
+            if (window.parent !== window) {
+                window.parent.postMessage({ type: 'navigate', page: page }, '*');
+            } else {
+                window.location.href = page + '.html';
+            }
+        }
+        
+        function showToast(message) {
+            const toast = document.getElementById('page-toast');
+            const toastText = document.getElementById('toast-text');
+            toastText.textContent = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+            
+            // Send toast to parent
+            if (window.parent !== window) {
+                window.parent.postMessage({ type: 'toast', message: message }, '*');
+            }
+        }
+        
+        function toggleSwitch(element) {
+            element.classList.toggle('active');
+            const isActive = element.classList.contains('active');
+            showToast(isActive ? '已开启' : '已关闭');
+        }
+        
+        function editProfile() {
+            showToast('编辑个人资料');
+        }
+        
+        function upgradePlan() {
+            showToast('即将跳转到支付页面');
+            // In real app, navigate to payment page
+        }
+        
+        function logout() {
+            if (confirm('确定要退出登录吗？')) {
+                showToast('正在退出...');
+                // In real app, call logout API
+                setTimeout(() => {
+                    navigateTo('home');
+                }, 1000);
+            }
+        }
+        
+        // Animate storage bar on load
+        window.addEventListener('load', () => {
+            const storageFill = document.querySelector('.storage-fill');
+            storageFill.style.width = '0%';
+            setTimeout(() => {
+                storageFill.style.width = '48%';
+            }, 300);
+        });
+    </script>
+</body>
+</html>

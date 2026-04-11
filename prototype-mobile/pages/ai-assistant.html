@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI助手 - BizPilot AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                            600: '#475569',
+                            500: '#64748b',
+                            400: '#94a3b8',
+                            300: '#cbd5e1',
+                            200: '#e2e8f0',
+                            100: '#f1f5f9',
+                            50: '#f8fafc'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+            min-height: 100vh;
+        }
+        
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        .glass-card {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+        }
+        
+        .chat-bubble-ai {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(139, 92, 246, 0.2));
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+        
+        .chat-bubble-user {
+            background: linear-gradient(135deg, #3b82f6, #6366f1);
+        }
+        
+        .typing-indicator span {
+            animation: typing 1.4s infinite ease-in-out;
+        }
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-4px); }
+        }
+        
+        .quick-question {
+            transition: all 0.2s ease;
+        }
+        .quick-question:active {
+            transform: scale(0.97);
+        }
+        
+        .input-glow:focus-within {
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+        }
+        
+        .tabbar {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(51, 65, 85, 0.5);
+        }
+        
+        .tab-item {
+            transition: all 0.3s ease;
+        }
+        .tab-item.active {
+            color: #3b82f6;
+        }
+        .tab-item.active .tab-icon {
+            background: rgba(59, 130, 246, 0.15);
+        }
+        
+        .tab-icon {
+            transition: all 0.3s ease;
+        }
+        
+        .pulse-ring {
+            animation: pulse-ring 2s infinite;
+        }
+        
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1.5);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body class="no-scrollbar">
+    <!-- Status Bar -->
+    <div class="h-12 px-6 flex items-center justify-between bg-slate-900/80 backdrop-blur-xl sticky top-0 z-50">
+        <div class="text-sm font-medium">9:41</div>
+        <div class="flex items-center gap-1.5">
+            <i class="fas fa-signal text-xs"></i>
+            <i class="fas fa-wifi text-xs"></i>
+            <i class="fas fa-battery-full text-xs"></i>
+        </div>
+    </div>
+    
+    <!-- Header -->
+    <header class="px-4 py-4 bg-slate-900/80 backdrop-blur-xl sticky top-12 z-40">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <!-- AI Avatar with pulse effect -->
+                <div class="relative">
+                    <div class="absolute inset-0 bg-blue-500 rounded-full opacity-30 pulse-ring"></div>
+                    <div class="relative w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-500 rounded-2xl flex items-center justify-center">
+                        <i class="fas fa-robot text-white text-lg"></i>
+                    </div>
+                </div>
+                <div>
+                    <h1 class="text-white font-semibold">AI 助手</h1>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-2 h-2 bg-green-400 rounded-full"></span>
+                        <span class="text-green-400 text-xs">在线</span>
+                    </div>
+                </div>
+            </div>
+            <button class="w-10 h-10 glass-card rounded-xl flex items-center justify-center">
+                <i class="fas fa-ellipsis-v text-slate-400"></i>
+            </button>
+        </div>
+    </header>
+    
+    <!-- Chat Messages -->
+    <main class="pb-32 pt-4 px-4 space-y-4" id="chat-container">
+        <!-- Welcome Message -->
+        <div class="flex items-start gap-3">
+            <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-500 rounded-xl flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-robot text-white text-xs"></i>
+            </div>
+            <div class="flex-1">
+                <div class="chat-bubble-ai rounded-2xl rounded-tl-md p-4 max-w-[85%]">
+                    <p class="text-white text-sm leading-relaxed">
+                        你好，张明！我是您的 AI 商业助手。我可以帮助您分析数据、生成报告、解答业务问题。有什么我可以帮您的吗？
+                    </p>
+                </div>
+                <p class="text-slate-600 text-xs mt-2">刚刚</p>
+            </div>
+        </div>
+        
+        <!-- Quick Questions -->
+        <div class="pl-11">
+            <p class="text-slate-500 text-xs mb-3">快捷问题</p>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="sendQuickQuestion('分析本月收入趋势')" class="quick-question px-3 py-2 glass-card rounded-xl text-xs text-slate-300 flex items-center gap-2">
+                    <i class="fas fa-chart-line text-blue-400"></i>
+                    分析本月收入趋势
+                </button>
+                <button onclick="sendQuickQuestion('本周任务完成情况')" class="quick-question px-3 py-2 glass-card rounded-xl text-xs text-slate-300 flex items-center gap-2">
+                    <i class="fas fa-check-circle text-green-400"></i>
+                    本周任务完成情况
+                </button>
+                <button onclick="sendQuickQuestion('客户流失原因分析')" class="quick-question px-3 py-2 glass-card rounded-xl text-xs text-slate-300 flex items-center gap-2">
+                    <i class="fas fa-users text-purple-400"></i>
+                    客户流失原因分析
+                </button>
+                <button onclick="sendQuickQuestion('下周工作计划建议')" class="quick-question px-3 py-2 glass-card rounded-xl text-xs text-slate-300 flex items-center gap-2">
+                    <i class="fas fa-calendar text-orange-400"></i>
+                    下周工作计划建议
+                </button>
+            </div>
+        </div>
+        
+        <!-- Sample AI Response -->
+        <div class="flex items-start gap-3">
+            <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-500 rounded-xl flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-robot text-white text-xs"></i>
+            </div>
+            <div class="flex-1">
+                <div class="chat-bubble-ai rounded-2xl rounded-tl-md p-4 max-w-[85%]">
+                    <p class="text-white text-sm leading-relaxed mb-3">
+                        根据您最近的数据分析，以下是本月收入的关键发现：
+                    </p>
+                    <div class="space-y-2">
+                        <div class="flex items-center gap-2 text-sm">
+                            <i class="fas fa-arrow-up text-green-400"></i>
+                            <span class="text-slate-300">总收入较上月增长 <span class="text-green-400 font-semibold">12.5%</span></span>
+                        </div>
+                        <div class="flex items-center gap-2 text-sm">
+                            <i class="fas fa-users text-blue-400"></i>
+                            <span class="text-slate-300">新增客户 <span class="text-white font-semibold">156</span> 位</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-sm">
+                            <i class="fas fa-clock text-yellow-400"></i>
+                            <span class="text-slate-300">平均成交周期缩短 <span class="text-yellow-400 font-semibold">2.3天</span></span>
+                        </div>
+                    </div>
+                    <p class="text-slate-400 text-sm mt-3">
+                        您想深入了解哪个方面的数据呢？
+                    </p>
+                </div>
+                <p class="text-slate-600 text-xs mt-2">10分钟前</p>
+            </div>
+        </div>
+        
+        <!-- User Message -->
+        <div class="flex items-start gap-3 justify-end">
+            <div class="flex-1 flex flex-col items-end">
+                <div class="chat-bubble-user rounded-2xl rounded-tr-md p-4 max-w-[85%]">
+                    <p class="text-white text-sm leading-relaxed">
+                        帮我生成一份Q2季度报告
+                    </p>
+                </div>
+                <p class="text-slate-600 text-xs mt-2">刚刚</p>
+            </div>
+            <div class="w-8 h-8 bg-slate-700 rounded-xl flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-user text-slate-400 text-xs"></i>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Input Area -->
+    <div class="fixed bottom-20 left-0 right-0 px-4 py-3 bg-slate-900/95 backdrop-blur-xl border-t border-slate-800 z-40">
+        <div class="flex items-end gap-3">
+            <div class="flex-1 relative input-glow bg-slate-800/80 rounded-2xl border border-slate-700/50 transition-all duration-300">
+                <textarea 
+                    id="message-input"
+                    placeholder="输入您的问题..."
+                    rows="1"
+                    class="w-full bg-transparent text-white text-sm p-4 pr-12 resize-none focus:outline-none max-h-32"
+                    style="field-sizing: content;"
+                ></textarea>
+                <button class="absolute right-3 bottom-3 w-8 h-8 flex items-center justify-center text-slate-500 hover:text-blue-400 transition-colors">
+                    <i class="fas fa-microphone"></i>
+                </button>
+            </div>
+            <button onclick="sendMessage()" class="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-500 rounded-xl flex items-center justify-center flex-shrink-0 active:scale-95 transition-transform">
+                <i class="fas fa-paper-plane text-white"></i>
+            </button>
+        </div>
+        <div class="flex items-center justify-center gap-6 mt-3">
+            <span class="text-slate-600 text-xs">AI服务由 GPT-4o 驱动</span>
+        </div>
+    </div>
+    
+    <!-- TabBar -->
+    <nav class="tabbar fixed bottom-0 left-0 right-0 h-20 px-2 flex items-center justify-around z-50">
+        <button onclick="navigateTo('home')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-home"></i>
+            </div>
+            <span class="text-[10px] font-medium">首页</span>
+        </button>
+        
+        <button onclick="navigateTo('ai-assistant')" class="tab-item active flex flex-col items-center gap-1 py-2 px-4">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center bg-blue-500/15">
+                <i class="fas fa-robot text-blue-400"></i>
+            </div>
+            <span class="text-[10px] font-medium">AI助手</span>
+        </button>
+        
+        <button onclick="navigateTo('analytics')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-chart-pie"></i>
+            </div>
+            <span class="text-[10px] font-medium">数据</span>
+        </button>
+        
+        <button onclick="navigateTo('projects')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-tasks"></i>
+            </div>
+            <span class="text-[10px] font-medium">任务</span>
+        </button>
+        
+        <button onclick="navigateTo('more')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-ellipsis-h"></i>
+            </div>
+            <span class="text-[10px] font-medium">更多</span>
+        </button>
+    </nav>
+    
+    <script>
+        const chatContainer = document.getElementById('chat-container');
+        const messageInput = document.getElementById('message-input');
+        
+        // Auto-resize textarea
+        messageInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 128) + 'px';
+        });
+        
+        function navigateTo(page) {
+            if (window.parent !== window) {
+                window.parent.postMessage({ type: 'navigate', page: page }, '*');
+            } else {
+                window.location.href = page + '.html';
+            }
+        }
+        
+        function sendMessage() {
+            const message = messageInput.value.trim();
+            if (message) {
+                addUserMessage(message);
+                messageInput.value = '';
+                messageInput.style.height = 'auto';
+                
+                // Simulate AI thinking
+                showTypingIndicator();
+                setTimeout(() => {
+                    hideTypingIndicator();
+                    addAIMessage('正在为您生成Q2季度报告的详细内容，请稍候...');
+                }, 2000);
+            }
+        }
+        
+        function sendQuickQuestion(question) {
+            addUserMessage(question);
+            showTypingIndicator();
+            setTimeout(() => {
+                hideTypingIndicator();
+                addAIMessage('这是一段AI回复的示例内容。根据您的问题 "' + question + '"，我可以为您提供详细的分析和解答。');
+            }, 1500);
+        }
+        
+        function addUserMessage(message) {
+            const userMsg = document.createElement('div');
+            userMsg.className = 'flex items-start gap-3 justify-end';
+            userMsg.innerHTML = `
+                <div class="flex-1 flex flex-col items-end">
+                    <div class="chat-bubble-user rounded-2xl rounded-tr-md p-4 max-w-[85%]">
+                        <p class="text-white text-sm leading-relaxed">${escapeHtml(message)}</p>
+                    </div>
+                    <p class="text-slate-600 text-xs mt-2">刚刚</p>
+                </div>
+                <div class="w-8 h-8 bg-slate-700 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-user text-slate-400 text-xs"></i>
+                </div>
+            `;
+            chatContainer.appendChild(userMsg);
+            scrollToBottom();
+        }
+        
+        function addAIMessage(message) {
+            const aiMsg = document.createElement('div');
+            aiMsg.className = 'flex items-start gap-3';
+            aiMsg.innerHTML = `
+                <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-500 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-robot text-white text-xs"></i>
+                </div>
+                <div class="flex-1">
+                    <div class="chat-bubble-ai rounded-2xl rounded-tl-md p-4 max-w-[85%]">
+                        <p class="text-white text-sm leading-relaxed">${escapeHtml(message)}</p>
+                    </div>
+                    <p class="text-slate-600 text-xs mt-2">刚刚</p>
+                </div>
+            `;
+            chatContainer.appendChild(aiMsg);
+            scrollToBottom();
+        }
+        
+        function showTypingIndicator() {
+            const typing = document.createElement('div');
+            typing.id = 'typing-indicator';
+            typing.className = 'flex items-start gap-3';
+            typing.innerHTML = `
+                <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-500 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-robot text-white text-xs"></i>
+                </div>
+                <div class="chat-bubble-ai rounded-2xl rounded-tl-md p-4">
+                    <div class="typing-indicator flex gap-1">
+                        <span class="w-2 h-2 bg-blue-400 rounded-full"></span>
+                        <span class="w-2 h-2 bg-blue-400 rounded-full"></span>
+                        <span class="w-2 h-2 bg-blue-400 rounded-full"></span>
+                    </div>
+                </div>
+            `;
+            chatContainer.appendChild(typing);
+            scrollToBottom();
+        }
+        
+        function hideTypingIndicator() {
+            const typing = document.getElementById('typing-indicator');
+            if (typing) typing.remove();
+        }
+        
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Send on Enter
+        messageInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BizPilot AI - 商业指挥中心</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                            600: '#475569',
+                            500: '#64748b',
+                            400: '#94a3b8',
+                            300: '#cbd5e1',
+                            200: '#e2e8f0',
+                            100: '#f1f5f9',
+                            50: '#f8fafc',
+                        },
+                        brand: '#3b82f6',
+                        success: '#22c55e',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        
+        /* Sidebar Animation */
+        .sidebar-transition {
+            transition: width 0.3s ease, transform 0.3s ease;
+        }
+        
+        /* Module Transition */
+        .module {
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            display: none;
+        }
+        .module.active {
+            opacity: 1;
+            transform: translateY(0);
+            display: block;
+        }
+        
+        /* Card Hover Effect */
+        .card-hover {
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            border-color: #3b82f6;
+        }
+        
+        /* Nav Item Hover */
+        .nav-item {
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        .nav-item:hover {
+            background-color: #1e293b;
+        }
+        .nav-item.active {
+            background-color: #1e3a5f;
+            border-left: 3px solid #3b82f6;
+        }
+        
+        /* Button Hover */
+        .btn-hover {
+            transition: all 0.2s ease;
+        }
+        .btn-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+        .btn-hover:active {
+            transform: scale(0.98);
+        }
+        
+        /* Progress Bar Animation */
+        .progress-bar {
+            transition: width 1s ease-out;
+        }
+        
+        /* Tooltip */
+        .tooltip {
+            position: relative;
+        }
+        .tooltip::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 6px 12px;
+            background: #475569;
+            color: #f8fafc;
+            font-size: 12px;
+            border-radius: 6px;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+            z-index: 100;
+        }
+        .tooltip:hover::after {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        /* Chat Bubble */
+        .chat-bubble {
+            max-width: 80%;
+            animation: fadeInUp 0.3s ease;
+        }
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Gradient Text */
+        .gradient-text {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        /* Pulse Animation */
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        /* Input Focus */
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div class="flex min-h-screen">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="fixed left-0 top-0 h-full w-60 bg-slate-900 border-r border-slate-700 flex flex-col z-50 sidebar-transition">
+            <!-- Logo -->
+            <div class="p-5 border-b border-slate-700">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand to-purple-500 flex items-center justify-center">
+                        <i class="fas fa-rocket text-white text-lg"></i>
+                    </div>
+                    <div id="logo-text" class="transition-opacity">
+                        <h1 class="text-lg font-bold gradient-text">BizPilot AI</h1>
+                        <p class="text-xs text-slate-400">商业指挥中心</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Navigation -->
+            <nav class="flex-1 py-4 overflow-y-auto">
+                <ul class="space-y-1 px-3">
+                    <li>
+                        <a href="#" class="nav-item active flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300" data-module="dashboard">
+                            <i class="fas fa-home w-5 text-center"></i>
+                            <span id="nav-dashboard">仪表盘</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300" data-module="ai">
+                            <i class="fas fa-robot w-5 text-center"></i>
+                            <span id="nav-ai">AI助手</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300" data-module="analytics">
+                            <i class="fas fa-chart-line w-5 text-center"></i>
+                            <span id="nav-analytics">数据分析</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300" data-module="projects">
+                            <i class="fas fa-tasks w-5 text-center"></i>
+                            <span id="nav-projects">项目管理</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300" data-module="team">
+                            <i class="fas fa-users w-5 text-center"></i>
+                            <span id="nav-team">团队</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300" data-module="documents">
+                            <i class="fas fa-file-alt w-5 text-center"></i>
+                            <span id="nav-documents">文档</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-slate-300" data-module="settings">
+                            <i class="fas fa-cog w-5 text-center"></i>
+                            <span id="nav-settings">设置</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            
+            <!-- Collapse Button -->
+            <div class="p-4 border-t border-slate-700">
+                <button id="collapse-btn" class="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition-colors">
+                    <i class="fas fa-chevron-left transition-transform" id="collapse-icon"></i>
+                    <span class="text-sm text-slate-400" id="collapse-text">收起</span>
+                </button>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main id="main-content" class="flex-1 ml-60 sidebar-transition">
+            <!-- Header -->
+            <header class="sticky top-0 z-40 bg-slate-900/80 backdrop-blur-xl border-b border-slate-700/50">
+                <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+                    <!-- Left: Title -->
+                    <div class="flex items-center gap-4">
+                        <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-lg hover:bg-slate-800">
+                            <i class="fas fa-bars text-slate-400"></i>
+                        </button>
+                        <div>
+                            <h2 id="page-title" class="text-xl font-semibold text-slate-50">仪表盘</h2>
+                            <p class="text-sm text-slate-400">欢迎回来，张总</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Center: Search -->
+                    <div class="flex-1 max-w-md mx-8">
+                        <div class="relative">
+                            <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input type="text" placeholder="搜索项目、文档、团队成员..." class="w-full pl-12 pr-4 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-slate-100 placeholder-slate-500 focus:border-brand transition-colors">
+                            <kbd class="absolute right-4 top-1/2 -translate-y-1/2 px-2 py-1 text-xs text-slate-500 bg-slate-700 rounded">Ctrl+K</kbd>
+                        </div>
+                    </div>
+                    
+                    <!-- Right: Actions -->
+                    <div class="flex items-center gap-4">
+                        <button class="tooltip p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition-colors" data-tooltip="通知">
+                            <i class="fas fa-bell"></i>
+                            <span class="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                        </button>
+                        <button class="tooltip p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition-colors" data-tooltip="帮助">
+                            <i class="fas fa-question-circle"></i>
+                        </button>
+                        <div class="flex items-center gap-3 pl-4 border-l border-slate-700">
+                            <div class="text-right">
+                                <p class="text-sm font-medium text-slate-200">张明</p>
+                                <p class="text-xs text-slate-400">管理员</p>
+                            </div>
+                            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80" alt="用户头像" class="w-10 h-10 rounded-xl object-cover ring-2 ring-slate-700">
+                        </div>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Page Content -->
+            <div class="max-w-7xl mx-auto px-6 py-8">
+                
+                <!-- Dashboard Module -->
+                <div id="module-dashboard" class="module active">
+                    <!-- Welcome Section -->
+                    <div class="mb-8">
+                        <h1 class="text-3xl font-bold mb-2">
+                            <span id="greeting">早上好</span>，<span class="gradient-text">张明</span>
+                        </h1>
+                        <p class="text-slate-400" id="current-date">2026年4月7日 星期二</p>
+                    </div>
+                    
+                    <!-- Stats Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <!-- Revenue Card -->
+                        <div class="card-hover bg-slate-800 border border-slate-700 rounded-2xl p-6">
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="p-3 rounded-xl bg-green-500/10">
+                                    <i class="fas fa-dollar-sign text-green-500 text-xl"></i>
+                                </div>
+                                <span class="flex items-center text-green-500 text-sm font-medium">
+                                    <i class="fas fa-arrow-up mr-1"></i> +12.5%
+                                </span>
+                            </div>
+                            <h3 class="text-3xl font-bold text-slate-50 mb-1">$48,329</h3>
+                            <p class="text-slate-400 text-sm">本月收入</p>
+                        </div>
+                        
+                        <!-- Customers Card -->
+                        <div class="card-hover bg-slate-800 border border-slate-700 rounded-2xl p-6">
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="p-3 rounded-xl bg-blue-500/10">
+                                    <i class="fas fa-users text-blue-500 text-xl"></i>
+                                </div>
+                                <span class="flex items-center text-green-500 text-sm font-medium">
+                                    <i class="fas fa-arrow-up mr-1"></i> +8.3%
+                                </span>
+                            </div>
+                            <h3 class="text-3xl font-bold text-slate-50 mb-1">2,847</h3>
+                            <p class="text-slate-400 text-sm">活跃客户</p>
+                        </div>
+                        
+                        <!-- Tasks Card -->
+                        <div class="card-hover bg-slate-800 border border-slate-700 rounded-2xl p-6">
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="p-3 rounded-xl bg-yellow-500/10">
+                                    <i class="fas fa-tasks text-yellow-500 text-xl"></i>
+                                </div>
+                                <span class="flex items-center text-yellow-500 text-sm font-medium">
+                                    <i class="fas fa-minus mr-1"></i> 0%
+                                </span>
+                            </div>
+                            <h3 class="text-3xl font-bold text-slate-50 mb-1">23</h3>
+                            <p class="text-slate-400 text-sm">待处理任务</p>
+                        </div>
+                        
+                        <!-- Insights Card -->
+                        <div class="card-hover bg-slate-800 border border-slate-700 rounded-2xl p-6">
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="p-3 rounded-xl bg-purple-500/10">
+                                    <i class="fas fa-lightbulb text-purple-500 text-xl"></i>
+                                </div>
+                                <span class="flex items-center text-green-500 text-sm font-medium">
+                                    <i class="fas fa-arrow-up mr-1"></i> +3
+                                </span>
+                            </div>
+                            <h3 class="text-3xl font-bold text-slate-50 mb-1">7</h3>
+                            <p class="text-slate-400 text-sm">新洞察</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Charts and Activity -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                        <!-- Revenue Chart -->
+                        <div class="lg:col-span-2 bg-slate-800 border border-slate-700 rounded-2xl p-6">
+                            <div class="flex items-center justify-between mb-6">
+                                <h3 class="text-lg font-semibold text-slate-100">收入趋势</h3>
+                                <div class="flex gap-2">
+                                    <button class="px-4 py-1.5 text-sm rounded-lg bg-brand text-white">7天</button>
+                                    <button class="px-4 py-1.5 text-sm rounded-lg bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors">30天</button>
+                                </div>
+                            </div>
+                            <canvas id="revenueChart" height="200"></canvas>
+                        </div>
+                        
+                        <!-- Recent Activity -->
+                        <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6">
+                            <h3 class="text-lg font-semibold text-slate-100 mb-6">最近活动</h3>
+                            <div class="space-y-4">
+                                <div class="flex gap-3">
+                                    <div class="w-8 h-8 rounded-full bg-green-500/10 flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-check text-green-500 text-xs"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-slate-300">项目「企业官网重构」完成</p>
+                                        <p class="text-xs text-slate-500 mt-1">5分钟前</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-3">
+                                    <div class="w-8 h-8 rounded-full bg-blue-500/10 flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-user-plus text-blue-500 text-xs"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-slate-300">新客户「科技创新公司」加入</p>
+                                        <p class="text-xs text-slate-500 mt-1">1小时前</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-3">
+                                    <div class="w-8 h-8 rounded-full bg-purple-500/10 flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-file-invoice text-purple-500 text-xs"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-slate-300">AI生成月度报告</p>
+                                        <p class="text-xs text-slate-500 mt-1">2小时前</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-3">
+                                    <div class="w-8 h-8 rounded-full bg-yellow-500/10 flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-exclamation text-yellow-500 text-xs"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-slate-300">任务「数据迁移」逾期</p>
+                                        <p class="text-xs text-slate-500 mt-1">3小时前</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-3">
+                                    <div class="w-8 h-8 rounded-full bg-slate-500/10 flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-comment text-slate-400 text-xs"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-sm text-slate-300">李华提交周报</p>
+                                        <p class="text-xs text-slate-500 mt-1">5小时前</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Actions -->
+                    <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6">
+                        <h3 class="text-lg font-semibold text-slate-100 mb-6">快捷操作</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <button class="btn-hover flex items-center gap-4 p-4 bg-slate-700/50 rounded-xl border border-slate-600 hover:border-brand">
+                                <div class="p-3 rounded-xl bg-brand/10">
+                                    <i class="fas fa-plus text-brand text-lg"></i>
+                                </div>
+                                <div class="text-left">
+                                    <p class="font-medium text-slate-200">新建项目</p>
+                                    <p class="text-xs text-slate-400">创建新商业项目</p>
+                                </div>
+                            </button>
+                            <button class="btn-hover flex items-center gap-4 p-4 bg-slate-700/50 rounded-xl border border-slate-600 hover:border-brand">
+                                <div class="p-3 rounded-xl bg-green-500/10">
+                                    <i class="fas fa-user-plus text-green-500 text-lg"></i>
+                                </div>
+                                <div class="text-left">
+                                    <p class="font-medium text-slate-200">邀请成员</p>
+                                    <p class="text-xs text-slate-400">扩展团队规模</p>
+                                </div>
+                            </button>
+                            <button class="btn-hover flex items-center gap-4 p-4 bg-slate-700/50 rounded-xl border border-slate-600 hover:border-brand">
+                                <div class="p-3 rounded-xl bg-purple-500/10">
+                                    <i class="fas fa-file-alt text-purple-500 text-lg"></i>
+                                </div>
+                                <div class="text-left">
+                                    <p class="font-medium text-slate-200">生成报告</p>
+                                    <p class="text-xs text-slate-400">AI智能分析报告</p>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- AI Assistant Module -->
+                <div id="module-ai" class="module">
+                    <div class="flex gap-6 h-[calc(100vh-180px)]">
+                        <!-- Chat History Sidebar -->
+                        <div class="w-72 bg-slate-800 border border-slate-700 rounded-2xl flex flex-col">
+                            <div class="p-4 border-b border-slate-700">
+                                <button class="w-full btn-hover py-2.5 bg-brand rounded-xl text-white font-medium flex items-center justify-center gap-2">
+                                    <i class="fas fa-plus"></i> 新建对话
+                                </button>
+                            </div>
+                            <div class="flex-1 overflow-y-auto p-3 space-y-2">
+                                <div class="p-3 rounded-xl bg-slate-700 cursor-pointer hover:bg-slate-600 transition-colors">
+                                    <p class="text-sm text-slate-200 font-medium">Q1营收分析</p>
+                                    <p class="text-xs text-slate-400 mt-1">分析第一季度财务数据...</p>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-700 cursor-pointer hover:bg-slate-600 transition-colors">
+                                    <p class="text-sm text-slate-200 font-medium">客户流失预警</p>
+                                    <p class="text-xs text-slate-400 mt-1">识别高风险流失客户...</p>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-700 cursor-pointer hover:bg-slate-600 transition-colors">
+                                    <p class="text-sm text-slate-200 font-medium">竞品对比报告</p>
+                                    <p class="text-xs text-slate-400 mt-1">与行业竞争对手对比...</p>
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-700 cursor-pointer hover:bg-slate-600 transition-colors">
+                                    <p class="text-sm text-slate-200 font-medium">运营策略建议</p>
+                                    <p class="text-xs text-slate-400 mt-1">优化日常运营效率...</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Chat Area -->
+                        <div class="flex-1 bg-slate-800 border border-slate-700 rounded-2xl flex flex-col">
+                            <!-- Chat Header -->
+                            <div class="p-4 border-b border-slate-700 flex items-center justify-between">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand to-purple-500 flex items-center justify-center">
+                                        <i class="fas fa-robot text-white"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-semibold text-slate-100">BizPilot AI</h3>
+                                        <p class="text-xs text-green-500 flex items-center gap-1">
+                                            <span class="w-2 h-2 rounded-full bg-green-500 pulse"></span> 在线
+                                        </p>
+                                    </div>
+                                </div>
+                                <button class="p-2 rounded-lg hover:bg-slate-700 text-slate-400 transition-colors">
+                                    <i class="fas fa-ellipsis-v"></i>
+                                </button>
+                            </div>
+                            
+                            <!-- Messages -->
+                            <div class="flex-1 overflow-y-auto p-6 space-y-6">
+                                <!-- AI Welcome -->
+                                <div class="flex gap-4">
+                                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand to-purple-500 flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-robot text-white"></i>
+                                    </div>
+                                    <div class="chat-bubble">
+                                        <div class="bg-slate-700 rounded-2xl rounded-tl-none p-4">
+                                            <p class="text-slate-200">您好，张总！我是 BizPilot AI 助手。</p>
+                                            <p class="text-slate-200 mt-2">我可以帮您分析商业数据、生成报告、解答问题。您想了解什么？</p>
+                                        </div>
+                                        <div class="flex gap-2 mt-3">
+                                            <button class="px-3 py-1.5 text-xs bg-slate-700 rounded-lg hover:bg-slate-600 text-slate-300 transition-colors">本月营收</button>
+                                            <button class="px-3 py-1.5 text-xs bg-slate-700 rounded-lg hover:bg-slate-600 text-slate-300 transition-colors">客户分析</button>
+                                            <button class="px-3 py-1.5 text-xs bg-slate-700 rounded-lg hover:bg-slate-600 text-slate-300 transition-colors">趋势预测</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Input -->
+                            <div class="p-4 border-t border-slate-700">
+                                <div class="relative">
+                                    <input type="text" placeholder="输入您的问题..." class="w-full px-5 py-4 pr-24 bg-slate-700 border border-slate-600 rounded-2xl text-slate-100 placeholder-slate-500">
+                                    <div class="absolute right-3 top-1/2 -translate-y-1/2 flex gap-2">
+                                        <button class="p-2 rounded-lg hover:bg-slate-600 text-slate-400 transition-colors">
+                                            <i class="fas fa-paperclip"></i>
+                                        </button>
+                                        <button class="btn-hover px-4 py-2 bg-brand rounded-xl text-white">
+                                            <i class="fas fa-paper-plane"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Analytics Module -->
+                <div id="module-analytics" class="module">
+                    <!-- Filters -->
+                    <div class="flex items-center justify-between mb-8">
+                        <div class="flex gap-2">
+                            <button class="px-5 py-2 text-sm rounded-xl bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors">7天</button>
+                            <button class="px-5 py-2 text-sm rounded-xl bg-brand text-white">30天</button>
+                            <button class="px-5 py-2 text-sm rounded-xl bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors">90天</button>
+                            <button class="px-5 py-2 text-sm rounded-xl bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors">1年</button>
+                        </div>
+                        <button class="btn-hover flex items-center gap-2 px-5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-slate-300 hover:text-slate-100">
+                            <i class="fas fa-download"></i> 导出数据
+                        </button>
+                    </div>
+                    
+                    <!-- Main Chart -->
+                    <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 mb-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-lg font-semibold text-slate-100">收入趋势分析</h3>
+                            <div class="flex items-center gap-4">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-3 h-3 rounded-full bg-brand"></span>
+                                    <span class="text-sm text-slate-400">实际</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="w-3 h-3 rounded-full bg-purple-500"></span>
+                                    <span class="text-sm text-slate-400">预测</span>
+                                </div>
+                            </div>
+                        </div>
+                        <canvas id="analyticsChart" height="300"></canvas>
+                    </div>
+                    
+                    <!-- Metrics Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                        <div class="card-hover bg-slate-800 border border-slate-700 rounded-2xl p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <p class="text-sm text-slate-400">月度经常性收入 (MRR)</p>
+                                <span class="text-green-500 text-sm font-medium">+5.2%</span>
+                            </div>
+                            <h3 class="text-3xl font-bold text-slate-50">$12,450</h3>
+                            <p class="text-xs text-slate-500 mt-2">上月: $11,835</p>
+                        </div>
+                        <div class="card-hover bg-slate-800 border border-slate-700 rounded-2xl p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <p class="text-sm text-slate-400">客户流失率</p>
+                                <span class="text-green-500 text-sm font-medium">-0.5%</span>
+                            </div>
+                            <h3 class="text-3xl font-bold text-slate-50">2.3%</h3>
+                            <p class="text-xs text-slate-500 mt-2">上月: 2.8%</p>
+                        </div>
+                        <div class="card-hover bg-slate-800 border border-slate-700 rounded-2xl p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <p class="text-sm text-slate-400">客户终身价值 (LTV)</p>
+                                <span class="text-green-500 text-sm font-medium">+12%</span>
+                            </div>
+                            <h3 class="text-3xl font-bold text-slate-50">$1,890</h3>
+                            <p class="text-xs text-slate-500 mt-2">上月: $1,688</p>
+                        </div>
+                        <div class="card-hover bg-slate-800 border border-slate-700 rounded-2xl p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <p class="text-sm text-slate-400">获客成本 (CAC)</p>
+                                <span class="text-green-500 text-sm font-medium">-8%</span>
+                            </div>
+                            <h3 class="text-3xl font-bold text-slate-50">$245</h3>
+                            <p class="text-xs text-slate-500 mt-2">上月: $266</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Top Products -->
+                    <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6">
+                        <h3 class="text-lg font-semibold text-slate-100 mb-6">热销产品排行</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead>
+                                    <tr class="text-left text-sm text-slate-400 border-b border-slate-700">
+                                        <th class="pb-4 font-medium">排名</th>
+                                        <th class="pb-4 font-medium">产品名称</th>
+                                        <th class="pb-4 font-medium">销售额</th>
+                                        <th class="pb-4 font-medium">销量</th>
+                                        <th class="pb-4 font-medium">增长率</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="border-b border-slate-700/50 hover:bg-slate-700/30 transition-colors">
+                                        <td class="py-4">
+                                            <span class="w-8 h-8 rounded-lg bg-yellow-500/20 text-yellow-500 flex items-center justify-center font-bold">1</span>
+                                        </td>
+                                        <td class="py-4">
+                                            <div class="flex items-center gap-3">
+                                                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center">
+                                                    <i class="fas fa-cube text-white"></i>
+                                                </div>
+                                                <span class="text-slate-200 font-medium">企业SaaS套餐</span>
+                                            </div>
+                                        </td>
+                                        <td class="py-4 text-slate-200">$24,500</td>
+                                        <td class="py-4 text-slate-200">156</td>
+                                        <td class="py-4"><span class="text-green-500">+23.5%</span></td>
+                                    </tr>
+                                    <tr class="border-b border-slate-700/50 hover:bg-slate-700/30 transition-colors">
+                                        <td class="py-4">
+                                            <span class="w-8 h-8 rounded-lg bg-slate-400/20 text-slate-300 flex items-center justify-center font-bold">2</span>
+                                        </td>
+                                        <td class="py-4">
+                                            <div class="flex items-center gap-3">
+                                                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
+                                                    <i class="fas fa-chart-pie text-white"></i>
+                                                </div>
+                                                <span class="text-slate-200 font-medium">数据分析模块</span>
+                                            </div>
+                                        </td>
+                                        <td class="py-4 text-slate-200">$18,200</td>
+                                        <td class="py-4 text-slate-200">98</td>
+                                        <td class="py-4"><span class="text-green-500">+15.8%</span></td>
+                                    </tr>
+                                    <tr class="border-b border-slate-700/50 hover:bg-slate-700/30 transition-colors">
+                                        <td class="py-4">
+                                            <span class="w-8 h-8 rounded-lg bg-orange-700/20 text-orange-500 flex items-center justify-center font-bold">3</span>
+                                        </td>
+                                        <td class="py-4">
+                                            <div class="flex items-center gap-3">
+                                                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-green-500 to-emerald-500 flex items-center justify-center">
+                                                    <i class="fas fa-users-cog text-white"></i>
+                                                </div>
+                                                <span class="text-slate-200 font-medium">团队协作套件</span>
+                                            </div>
+                                        </td>
+                                        <td class="py-4 text-slate-200">$12,800</td>
+                                        <td class="py-4 text-slate-200">87</td>
+                                        <td class="py-4"><span class="text-green-500">+8.2%</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Projects Module -->
+                <div id="module-projects" class="module">
+                    <!-- Header -->
+                    <div class="flex items-center justify-between mb-8">
+                        <div class="flex gap-2">
+                            <button class="px-5 py-2 text-sm rounded-xl bg-brand text-white">全部</button>
+                            <button class="px-5 py-2 text-sm rounded-xl bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors">进行中</button>
+                            <button class="px-5 py-2 text-sm rounded-xl bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors">已完成</button>
+                            <button class="px-5 py-2 text-sm rounded-xl bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors">已搁置</button>
+                        </div>
+                        <button class="btn-hover flex items-center gap-2 px-5 py-2.5 bg-brand rounded-xl text-white font-medium">
+                            <i class="fas fa-plus"></i> 新建项目
+                        </button>
+                    </div>
+                    
+                    <!-- Projects Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                        <!-- Project Card 1 -->
+                        <div class="card-hover bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden">
+                            <div class="h-40 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80')"></div>
+                            <div class="p-5">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h4 class="font-semibold text-slate-100">企业官网重构</h4>
+                                    <span class="px-2.5 py-1 text-xs rounded-lg bg-red-500/20 text-red-400">高优先级</span>
+                                </div>
+                                <p class="text-sm text-slate-400 mb-4">全面升级公司官网，提升品牌形象和用户体验</p>
+                                <div class="mb-4">
+                                    <div class="flex justify-between text-xs text-slate-400 mb-2">
+                                        <span>进度</span>
+                                        <span>75%</span>
+                                    </div>
+                                    <div class="h-2 bg-slate-700 rounded-full overflow-hidden">
+                                        <div class="h-full bg-gradient-to-r from-brand to-blue-400 rounded-full progress-bar" style="width: 75%"></div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex -space-x-2">
+                                        <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=100&q=80" class="w-8 h-8 rounded-full border-2 border-slate-800" alt="">
+                                        <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80" class="w-8 h-8 rounded-full border-2 border-slate-800" alt="">
+                                        <img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=100&q=80" class="w-8 h-8 rounded-full border-2 border-slate-800" alt="">
+                                    </div>
+                                    <span class="text-xs text-slate-500"><i class="far fa-calendar mr-1"></i> 4月15日截止</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Project Card 2 -->
+                        <div class="card-hover bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden">
+                            <div class="h-40 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80')"></div>
+                            <div class="p-5">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h4 class="font-semibold text-slate-100">移动端App开发</h4>
+                                    <span class="px-2.5 py-1 text-xs rounded-lg bg-yellow-500/20 text-yellow-400">中优先级</span>
+                                </div>
+                                <p class="text-sm text-slate-400 mb-4">开发iOS和Android双平台移动应用</p>
+                                <div class="mb-4">
+                                    <div class="flex justify-between text-xs text-slate-400 mb-2">
+                                        <span>进度</span>
+                                        <span>45%</span>
+                                    </div>
+                                    <div class="h-2 bg-slate-700 rounded-full overflow-hidden">
+                                        <div class="h-full bg-gradient-to-r from-purple-500 to-pink-500 rounded-full progress-bar" style="width: 45%"></div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex -space-x-2">
+                                        <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=100&q=80" class="w-8 h-8 rounded-full border-2 border-slate-800" alt="">
+                                        <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=100&q=80" class="w-8 h-8 rounded-full border-2 border-slate-800" alt="">
+                                    </div>
+                                    <span class="text-xs text-slate-500"><i class="far fa-calendar mr-1"></i> 5月20日截止</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Project Card 3 -->
+                        <div class="card-hover bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden">
+                            <div class="h-40 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80')"></div>
+                            <div class="p-5">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h4 class="font-semibold text-slate-100">数据中台建设</h4>
+                                    <span class="px-2.5 py-1 text-xs rounded-lg bg-green-500/20 text-green-400">低优先级</span>
+                                </div>
+                                <p class="text-sm text-slate-400 mb-4">构建统一数据平台，整合各业务系统数据</p>
+                                <div class="mb-4">
+                                    <div class="flex justify-between text-xs text-slate-400 mb-2">
+                                        <span>进度</span>
+                                        <span>20%</span>
+                                    </div>
+                                    <div class="h-2 bg-slate-700 rounded-full overflow-hidden">
+                                        <div class="h-full bg-gradient-to-r from-green-500 to-emerald-400 rounded-full progress-bar" style="width: 20%"></div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex -space-x-2">
+                                        <img src="https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=100&q=80" class="w-8 h-8 rounded-full border-2 border-slate-800" alt="">
+                                    </div>
+                                    <span class="text-xs text-slate-500"><i class="far fa-calendar mr-1"></i> 6月30日截止</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Projects Table -->
+                    <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6">
+                        <h3 class="text-lg font-semibold text-slate-100 mb-6">项目列表</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead>
+                                    <tr class="text-left text-sm text-slate-400 border-b border-slate-700">
+                                        <th class="pb-4 font-medium">项目名称</th>
+                                        <th class="pb-4 font-medium">负责人</th>
+                                        <th class="pb-4 font-medium">状态</th>
+                                        <th class="pb-4 font-medium">进度</th>
+                                        <th class="pb-4 font-medium">截止日期</th>
+                                        <th class="pb-4 font-medium">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="border-b border-slate-700/50 hover:bg-slate-700/30 transition-colors">
+                                        <td class="py-4 text-slate-200 font-medium">企业官网重构</td>
+                                        <td class="py-4">
+                                            <div class="flex items-center gap-2">
+                                                <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=100&q=80" class="w-7 h-7 rounded-full" alt="">
+                                                <span class="text-slate-300">王芳</span>
+                                            </div>
+                                        </td>
+                                        <td class="py-4"><span class="px-2.5 py-1 text-xs rounded-lg bg-blue-500/20 text-blue-400">进行中</span></td>
+                                        <td class="py-4">
+                                            <div class="flex items-center gap-2">
+                                                <div class="w-24 h-2 bg-slate-700 rounded-full overflow-hidden">
+                                                    <div class="h-full bg-brand rounded-full" style="width: 75%"></div>
+                                                </div>
+                                                <span class="text-sm text-slate-400">75%</span>
+                                            </div>
+                                        </td>
+                                        <td class="py-4 text-slate-400">2026-04-15</td>
+                                        <td class="py-4">
+                                            <button class="p-2 rounded-lg hover:bg-slate-700 text-slate-400 transition-colors">
+                                                <i class="fas fa-ellipsis-v"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr class="border-b border-slate-700/50 hover:bg-slate-700/30 transition-colors">
+                                        <td class="py-4 text-slate-200 font-medium">移动端App开发</td>
+                                        <td class="py-4">
+                                            <div class="flex items-center gap-2">
+                                                <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=100&q=80" class="w-7 h-7 rounded-full" alt="">
+                                                <span class="text-slate-300">李明</span>
+                                            </div>
+                                        </td>
+                                        <td class="py-4"><span class="px-2.5 py-1 text-xs rounded-lg bg-blue-500/20 text-blue-400">进行中</span></td>
+                                        <td class="py-4">
+                                            <div class="flex items-center gap-2">
+                                                <div class="w-24 h-2 bg-slate-700 rounded-full overflow-hidden">
+                                                    <div class="h-full bg-purple-500 rounded-full" style="width: 45%"></div>
+                                                </div>
+                                                <span class="text-sm text-slate-400">45%</span>
+                                            </div>
+                                        </td>
+                                        <td class="py-4 text-slate-400">2026-05-20</td>
+                                        <td class="py-4">
+                                            <button class="p-2 rounded-lg hover:bg-slate-700 text-slate-400 transition-colors">
+                                                <i class="fas fa-ellipsis-v"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr class="border-b border-slate-700/50 hover:bg-slate-700/30 transition-colors">
+                                        <td class="py-4 text-slate-200 font-medium">数据中台建设</td>
+                                        <td class="py-4">
+                                            <div class="flex items-center gap-2">
+                                                <img src="https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=100&q=80" class="w-7 h-7 rounded-full" alt="">
+                                                <span class="text-slate-300">张强</span>
+                                            </div>
+                                        </td>
+                                        <td class="py-4"><span class="px-2.5 py-1 text-xs rounded-lg bg-blue-500/20 text-blue-400">进行中</span></td>
+                                        <td class="py-4">
+                                            <div class="flex items-center gap-2">
+                                                <div class="w-24 h-2 bg-slate-700 rounded-full overflow-hidden">
+                                                    <div class="h-full bg-green-500 rounded-full" style="width: 20%"></div>
+                                                </div>
+                                                <span class="text-sm text-slate-400">20%</span>
+                                            </div>
+                                        </td>
+                                        <td class="py-4 text-slate-400">2026-06-30</td>
+                                        <td class="py-4">
+                                            <button class="p-2 rounded-lg hover:bg-slate-700 text-slate-400 transition-colors">
+                                                <i class="fas fa-ellipsis-v"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Team Module -->
+                <div id="module-team" class="module">
+                    <!-- Header -->
+                    <div class="flex items-center justify-between mb-8">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-100 mb-2">团队成员</h2>
+                            <p class="text-slate-400">管理您的团队成员和权限</p>
+                        </div>
+                        <button class="btn-hover flex items-center gap-2 px-5 py-2.5 bg-brand rounded-xl text-white font-medium">
+                            <i class="fas fa-user-plus"></i> 邀请成员
+                        </button>
+                    </div>
+                    
+                    <!-- Team Members Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+                        <!-- Member Card 1 -->
+                        <div class="card-hover bg-slate-800 border border-slate-700 rounded-2xl p-6 text-center">
+                            <div class="relative inline-block mb-4">
+                                <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80" class="w-20 h-20 rounded-2xl object-cover mx-auto" alt="">
+                                <span class="absolute -bottom-1 -right-1 w-5 h-5 bg-green-500 rounded-full border-2 border-slate-800"></span>
+                            </div>
+                            <h4 class="font-semibold text-slate-100 mb-1">王芳</h4>
+                            <p class="text-sm text-slate-400 mb-3">产品经理</p>
+                            <span class="inline-block px-3 py-1 text-xs rounded-lg bg-brand/20 text-brand">管理员</span>
+                            <div class="flex justify-center gap-3 mt-4 pt-4 border-t border-slate-700">
+                                <button class="p-2 rounded-lg hover:bg-slate-700 text-slate-400 transition-colors">
+                                    <i class="fas fa-envelope"></i>
+                                </button>
+                                <button class="p-2 rounded-lg hover:bg-slate-700 text-slate-400 transition-colors">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Member Card 2 -->
+                        <div class="card-hover bg-slate-800 border border-slate-700 rounded-2xl p-6 text-center">
+                            <div class="relative inline-block mb-4">
+                                <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80" class="w-20 h-20 rounded-2xl object-cover mx-auto" alt="">
+                                <span class="absolute -bottom-1 -right-1 w-5 h-5 bg-green-500 rounded-full border-2 border-slate-800"></span>
+                            </div>
+                            <h4 class="font-semibold text-slate-100 mb-1">张明</h4>
+                            <p class="text-sm text-slate-400 mb-3">创始人/CEO</p>
+                            <span class="inline-block px-3 py-1 text-xs rounded-lg bg-purple-500/20 text-purple-400">所有者</span>
+                            <div class="flex justify-center gap-3 mt-4 pt-4 border-t border-slate-700">
+                                <button class="p-2 rounded-lg hover:bg-slate-700 text-slate-400 transition-colors">
+                                    <i class="fas fa-envelope"></i>
+                                </button>
+                                <button class="p-2 rounded-lg hover:bg-slate-700 text-slate-400 transition-colors">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Member Card 3 -->
+                        <div class="card-hover bg-slate-800 border border-slate-700 rounded-2xl p-6 text-center">
+                            <div class="relative inline-block mb-4">
+                                <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=200&q=80" class="w-20 h-20 rounded-2xl object-cover mx-auto" alt="">
+                                <span class="absolute -bottom-1 -right-1 w-5 h-5 bg-yellow-500 rounded-full border-2 border-slate-800"></span>
+                            </div>
+                            <h4 class="font-semibold text-slate-100 mb-1">李明</h4>
+                            <p class="text-sm text-slate-400 mb-3">技术总监</p>
+                            <span class="inline-block px-3 py-1 text-xs rounded-lg bg-brand/20 text-brand">管理员</span>
+                            <div class="flex justify-center gap-3 mt-4 pt-4 border-t border-slate-700">
+                                <button class="p-2 rounded-lg hover:bg-slate-700 text-slate-400 transition-colors">
+                                    <i class="fas fa-envelope"></i>
+                                </button>
+                                <button class="p-2 rounded-lg hover:bg-slate-700 text-slate-400 transition-colors">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Member Card 4 -->
+                        <div class="card-hover bg-slate-800 border border-slate-700 rounded-2xl p-6 text-center">
+                            <div class="relative inline-block mb-4">
+                                <img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=200&q=80" class="w-20 h-20 rounded-2xl object-cover mx-auto" alt="">
+                                <span class="absolute -bottom-1 -right-1 w-5 h-5 bg-slate-500 rounded-full border-2 border-slate-800"></span>
+                            </div>
+                            <h4 class="font-semibold text-slate-100 mb-1">赵雪</h4>
+                            <p class="text-sm text-slate-400 mb-3">设计师</p>
+                            <span class="inline-block px-3 py-1 text-xs rounded-lg bg-slate-500/20 text-slate-400">成员</span>
+                            <div class="flex justify-center gap-3 mt-4 pt-4 border-t border-slate-700">
+                                <button class="p-2 rounded-lg hover:bg-slate-700 text-slate-400 transition-colors">
+                                    <i class="fas fa-envelope"></i>
+                                </button>
+                                <button class="p-2 rounded-lg hover:bg-slate-700 text-slate-400 transition-colors">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Member Card 5 -->
+                        <div class="card-hover bg-slate-800 border border-slate-700 rounded-2xl p-6 text-center">
+                            <div class="relative inline-block mb-4">
+                                <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80" class="w-20 h-20 rounded-2xl object-cover mx-auto" alt="">
+                                <span class="absolute -bottom-1 -right-1 w-5 h-5 bg-green-500 rounded-full border-2 border-slate-800"></span>
+                            </div>
+                            <h4 class="font-semibold text-slate-100 mb-1">刘强</h4>
+                            <p class="text-sm text-slate-400 mb-3">前端工程师</p>
+                            <span class="inline-block px-3 py-1 text-xs rounded-lg bg-slate-500/20 text-slate-400">成员</span>
+                            <div class="flex justify-center gap-3 mt-4 pt-4 border-t border-slate-700">
+                                <button class="p-2 rounded-lg hover:bg-slate-700 text-slate-400 transition-colors">
+                                    <i class="fas fa-envelope"></i>
+                                </button>
+                                <button class="p-2 rounded-lg hover:bg-slate-700 text-slate-400 transition-colors">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Member Card 6 -->
+                        <div class="card-hover bg-slate-800 border border-slate-700 rounded-2xl p-6 text-center">
+                            <div class="relative inline-block mb-4">
+                                <img src="https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80" class="w-20 h-20 rounded-2xl object-cover mx-auto" alt="">
+                                <span class="absolute -bottom-1 -right-1 w-5 h-5 bg-green-500 rounded-full border-2 border-slate-800"></span>
+                            </div>
+                            <h4 class="font-semibold text-slate-100 mb-1">张强</h4>
+                            <p class="text-sm text-slate-400 mb-3">后端工程师</p>
+                            <span class="inline-block px-3 py-1 text-xs rounded-lg bg-slate-500/20 text-slate-400">成员</span>
+                            <div class="flex justify-center gap-3 mt-4 pt-4 border-t border-slate-700">
+                                <button class="p-2 rounded-lg hover:bg-slate-700 text-slate-400 transition-colors">
+                                    <i class="fas fa-envelope"></i>
+                                </button>
+                                <button class="p-2 rounded-lg hover:bg-slate-700 text-slate-400 transition-colors">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Role Permissions -->
+                    <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6">
+                        <h3 class="text-lg font-semibold text-slate-100 mb-6">角色权限说明</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="p-5 bg-slate-700/50 rounded-xl border border-slate-600">
+                                <div class="flex items-center gap-3 mb-4">
+                                    <div class="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center">
+                                        <i class="fas fa-crown text-purple-400"></i>
+                                    </div>
+                                    <h4 class="font-semibold text-slate-200">所有者</h4>
+                                </div>
+                                <ul class="space-y-2 text-sm text-slate-400">
+                                    <li class="flex items-center gap-2"><i class="fas fa-check text-green-500"></i> 完全访问所有功能</li>
+                                    <li class="flex items-center gap-2"><i class="fas fa-check text-green-500"></i> 管理团队成员</li>
+                                    <li class="flex items-center gap-2"><i class="fas fa-check text-green-500"></i> 删除工作区</li>
+                                    <li class="flex items-center gap-2"><i class="fas fa-check text-green-500"></i> 账单和订阅管理</li>
+</ul>
+                            </div>
+                            <div class="p-5 bg-slate-700/50 rounded-xl border border-slate-600">
+                                <div class="flex items-center gap-3 mb-4">
+                                    <div class="w-10 h-10 rounded-xl bg-brand/20 flex items-center justify-center">
+                                        <i class="fas fa-user-shield text-brand"></i>
+                                    </div>
+                                    <h4 class="font-semibold text-slate-200">管理员</h4>
+                                </div>
+                                <ul class="space-y-2 text-sm text-slate-400">
+                                    <li class="flex items-center gap-2"><i class="fas fa-check text-green-500"></i> 管理项目和数据</li>
+                                    <li class="flex items-center gap-2"><i class="fas fa-check text-green-500"></i> 邀请团队成员</li>
+                                    <li class="flex items-center gap-2"><i class="fas fa-check text-green-500"></i> 配置集成设置</li>
+                                    <li class="flex items-center gap-2"><i class="fas fa-times text-slate-500"></i> 无法删除工作区</li>
+                                </ul>
+                            </div>
+                            <div class="p-5 bg-slate-700/50 rounded-xl border border-slate-600">
+                                <div class="flex items-center gap-3 mb-4">
+                                    <div class="w-10 h-10 rounded-xl bg-slate-500/20 flex items-center justify-center">
+                                        <i class="fas fa-user text-slate-400"></i>
+                                    </div>
+                                    <h4 class="font-semibold text-slate-200">成员/查看者</h4>
+                                </div>
+                                <ul class="space-y-2 text-sm text-slate-400">
+                                    <li class="flex items-center gap-2"><i class="fas fa-check text-green-500"></i> 查看分配的内容</li>
+                                    <li class="flex items-center gap-2"><i class="fas fa-check text-green-500"></i> 编辑自己的任务</li>
+                                    <li class="flex items-center gap-2"><i class="fas fa-times text-slate-500"></i> 无法管理团队</li>
+                                    <li class="flex items-center gap-2"><i class="fas fa-times text-slate-500"></i> 无法访问设置</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Documents Module -->
+                <div id="module-documents" class="module">
+                    <div class="text-center py-20">
+                        <div class="w-20 h-20 rounded-2xl bg-slate-800 flex items-center justify-center mx-auto mb-6">
+                            <i class="fas fa-file-alt text-4xl text-slate-500"></i>
+                        </div>
+                        <h3 class="text-xl font-semibold text-slate-200 mb-2">文档中心</h3>
+                        <p class="text-slate-400 mb-6">文档管理功能即将上线，敬请期待</p>
+                        <button class="btn-hover px-6 py-3 bg-brand rounded-xl text-white font-medium">
+                            <i class="fas fa-plus mr-2"></i> 即将推出
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Settings Module -->
+                <div id="module-settings" class="module">
+                    <div class="text-center py-20">
+                        <div class="w-20 h-20 rounded-2xl bg-slate-800 flex items-center justify-center mx-auto mb-6">
+                            <i class="fas fa-cog text-4xl text-slate-500"></i>
+                        </div>
+                        <h3 class="text-xl font-semibold text-slate-200 mb-2">系统设置</h3>
+                        <p class="text-slate-400 mb-6">设置管理功能即将上线，敬请期待</p>
+                        <button class="btn-hover px-6 py-3 bg-brand rounded-xl text-white font-medium">
+                            <i class="fas fa-cog mr-2"></i> 即将推出
+                        </button>
+                    </div>
+                </div>
+                
+            </div>
+        </main>
+    </div>
+    
+    <script>
+        // Sidebar Collapse
+        const sidebar = document.getElementById('sidebar');
+        const mainContent = document.getElementById('main-content');
+        const collapseBtn = document.getElementById('collapse-btn');
+        const collapseIcon = document.getElementById('collapse-icon');
+        const collapseText = document.getElementById('collapse-text');
+        const navTexts = ['nav-dashboard', 'nav-ai', 'nav-analytics', 'nav-projects', 'nav-team', 'nav-documents', 'nav-settings'];
+        
+        let isCollapsed = false;
+        
+        collapseBtn.addEventListener('click', () => {
+            isCollapsed = !isCollapsed;
+            if (isCollapsed) {
+                sidebar.classList.add('w-20');
+                sidebar.classList.remove('w-60');
+                mainContent.classList.add('ml-20');
+                mainContent.classList.remove('ml-60');
+                collapseIcon.style.transform = 'rotate(180deg)';
+                collapseText.textContent = '展开';
+                navTexts.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.style.display = 'none';
+                });
+            } else {
+                sidebar.classList.remove('w-20');
+                sidebar.classList.add('w-60');
+                mainContent.classList.remove('ml-20');
+                mainContent.classList.add('ml-60');
+                collapseIcon.style.transform = 'rotate(0deg)';
+                collapseText.textContent = '收起';
+                navTexts.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.style.display = 'block';
+                });
+            }
+        });
+        
+        // Navigation
+        const navItems = document.querySelectorAll('.nav-item');
+        const modules = document.querySelectorAll('.module');
+        const pageTitle = document.getElementById('page-title');
+        
+        const pageTitles = {
+            'dashboard': '仪表盘',
+            'ai': 'AI助手',
+            'analytics': '数据分析',
+            'projects': '项目管理',
+            'team': '团队',
+            'documents': '文档',
+            'settings': '设置'
+        };
+        
+        navItems.forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.preventDefault();
+                const moduleName = item.dataset.module;
+                
+                // Update nav
+                navItems.forEach(nav => nav.classList.remove('active'));
+                item.classList.add('active');
+                
+                // Update module
+                modules.forEach(mod => mod.classList.remove('active'));
+                document.getElementById(`module-${moduleName}`).classList.add('active');
+                
+                // Update title
+                pageTitle.textContent = pageTitles[moduleName];
+            });
+        });
+        
+        // Greeting
+        function updateGreeting() {
+            const hour = new Date().getHours();
+            const greetingEl = document.getElementById('greeting');
+            if (hour < 12) {
+                greetingEl.textContent = '早上好';
+            } else if (hour < 18) {
+                greetingEl.textContent = '下午好';
+            } else {
+                greetingEl.textContent = '晚上好';
+            }
+        }
+        updateGreeting();
+        
+        // Date
+        function updateDate() {
+            const now = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            document.getElementById('current-date').textContent = now.toLocaleDateString('zh-CN', options);
+        }
+        updateDate();
+        
+        // Revenue Chart
+        const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+        const revenueGradient = revenueCtx.createLinearGradient(0, 0, 0, 200);
+        revenueGradient.addColorStop(0, 'rgba(59, 130, 246, 0.3)');
+        revenueGradient.addColorStop(1, 'rgba(59, 130, 246, 0)');
+        
+        new Chart(revenueCtx, {
+            type: 'line',
+            data: {
+                labels: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+                datasets: [{
+                    label: '收入',
+                    data: [12000, 15000, 13500, 18000, 22000, 19500, 24000],
+                    borderColor: '#3b82f6',
+                    backgroundColor: revenueGradient,
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#3b82f6',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: '#1e293b',
+                        titleColor: '#f8fafc',
+                        bodyColor: '#94a3b8',
+                        borderColor: '#334155',
+                        borderWidth: 1,
+                        padding: 12,
+                        displayColors: false,
+                        callbacks: {
+                            label: function(context) {
+                                return '$' + context.raw.toLocaleString();
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            color: '#334155',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#94a3b8'
+                        }
+                    },
+                    y: {
+                        grid: {
+                            color: '#334155',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#94a3b8',
+                            callback: function(value) {
+                                return '$' + (value / 1000) + 'k';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Analytics Chart
+        const analyticsCtx = document.getElementById('analyticsChart').getContext('2d');
+        const actualGradient = analyticsCtx.createLinearGradient(0, 0, 0, 300);
+        actualGradient.addColorStop(0, 'rgba(59, 130, 246, 0.3)');
+        actualGradient.addColorStop(1, 'rgba(59, 130, 246, 0)');
+        
+        const forecastGradient = analyticsCtx.createLinearGradient(0, 0, 0, 300);
+        forecastGradient.addColorStop(0, 'rgba(139, 92, 246, 0.3)');
+        forecastGradient.addColorStop(1, 'rgba(139, 92, 246, 0)');
+        
+        new Chart(analyticsCtx, {
+            type: 'line',
+            data: {
+                labels: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+                datasets: [{
+                    label: '实际收入',
+                    data: [28000, 32000, 35000, 38000, 42000, 40000, 45000, 48000, 52000, null, null, null],
+                    borderColor: '#3b82f6',
+                    backgroundColor: actualGradient,
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#3b82f6',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 4
+                }, {
+                    label: '预测收入',
+                    data: [null, null, null, null, null, null, null, 48000, 52000, 58000, 62000, 68000],
+                    borderColor: '#8b5cf6',
+                    backgroundColor: forecastGradient,
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    borderDash: [5, 5],
+                    pointBackgroundColor: '#8b5cf6',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        align: 'end',
+                        labels: {
+                            color: '#94a3b8',
+                            usePointStyle: true,
+                            padding: 20
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: '#1e293b',
+                        titleColor: '#f8fafc',
+                        bodyColor: '#94a3b8',
+                        borderColor: '#334155',
+                        borderWidth: 1,
+                        padding: 12,
+                        callbacks: {
+                            label: function(context) {
+                                if (context.raw !== null) {
+                                    return context.dataset.label + ': $' + context.raw.toLocaleString();
+                                }
+                                return '';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            color: '#334155',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#94a3b8'
+                        }
+                    },
+                    y: {
+                        grid: {
+                            color: '#334155',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#94a3b8',
+                            callback: function(value) {
+                                return '$' + (value / 1000) + 'k';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Keyboard shortcut for search
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                document.querySelector('input[type="text"]').focus();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据分析 - BizPilot AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                            600: '#475569',
+                            500: '#64748b',
+                            400: '#94a3b8',
+                            300: '#cbd5e1',
+                            200: '#e2e8f0',
+                            100: '#f1f5f9',
+                            50: '#f8fafc'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+            min-height: 100vh;
+        }
+        
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        .glass-card {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+        }
+        
+        .filter-btn {
+            transition: all 0.2s ease;
+        }
+        .filter-btn.active {
+            background: linear-gradient(135deg, #3b82f6, #6366f1);
+            color: white;
+        }
+        
+        .metric-card {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+            transition: all 0.3s ease;
+        }
+        .metric-card:hover {
+            border-color: rgba(59, 130, 246, 0.5);
+            transform: translateY(-2px);
+        }
+        
+        .progress-bar {
+            background: rgba(51, 65, 85, 0.5);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+        
+        .tabbar {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(51, 65, 85, 0.5);
+        }
+        
+        .tab-item {
+            transition: all 0.3s ease;
+        }
+        .tab-item.active {
+            color: #3b82f6;
+        }
+        .tab-item.active .tab-icon {
+            background: rgba(59, 130, 246, 0.15);
+        }
+        
+        .tab-icon {
+            transition: all 0.3s ease;
+        }
+        
+        /* Chart styles */
+        .chart-line {
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        
+        .chart-area {
+            fill: url(#gradient);
+        }
+    </style>
+</head>
+<body class="no-scrollbar">
+    <!-- Status Bar -->
+    <div class="h-12 px-6 flex items-center justify-between bg-slate-900/80 backdrop-blur-xl sticky top-0 z-50">
+        <div class="text-sm font-medium">9:41</div>
+        <div class="flex items-center gap-1.5">
+            <i class="fas fa-signal text-xs"></i>
+            <i class="fas fa-wifi text-xs"></i>
+            <i class="fas fa-battery-full text-xs"></i>
+        </div>
+    </div>
+    
+    <!-- Header -->
+    <header class="px-4 py-4 bg-slate-900/80 backdrop-blur-xl sticky top-12 z-40">
+        <div class="flex items-center justify-between mb-4">
+            <h1 class="text-xl font-bold text-white">数据分析</h1>
+            <button class="w-10 h-10 glass-card rounded-xl flex items-center justify-center">
+                <i class="fas fa-download text-slate-400"></i>
+            </button>
+        </div>
+        
+        <!-- Time Filter -->
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            <button class="filter-btn px-4 py-2 glass-card rounded-xl text-sm font-medium whitespace-nowrap" onclick="setFilter(this, '7D')">7天</button>
+            <button class="filter-btn px-4 py-2 glass-card rounded-xl text-sm font-medium whitespace-nowrap active" onclick="setFilter(this, '30D')">30天</button>
+            <button class="filter-btn px-4 py-2 glass-card rounded-xl text-sm font-medium whitespace-nowrap" onclick="setFilter(this, '90D')">90天</button>
+            <button class="filter-btn px-4 py-2 glass-card rounded-xl text-sm font-medium whitespace-nowrap" onclick="setFilter(this, '1Y')">1年</button>
+        </div>
+    </header>
+    
+    <!-- Main Content -->
+    <main class="pb-24 pt-4 px-4 space-y-5">
+        <!-- Chart Card -->
+        <div class="glass-card rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-white font-semibold">收入趋势</h2>
+                    <p class="text-slate-500 text-xs">最近30天</p>
+                </div>
+                <div class="flex items-center gap-1 text-green-400 text-sm font-medium">
+                    <i class="fas fa-arrow-up text-xs"></i>
+                    <span>+12.5%</span>
+                </div>
+            </div>
+            
+            <!-- SVG Chart -->
+            <div class="relative h-48">
+                <svg class="w-full h-full" viewBox="0 0 350 150" preserveAspectRatio="none">
+                    <defs>
+                        <linearGradient id="gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" style="stop-color:#3b82f6;stop-opacity:0.4" />
+                            <stop offset="100%" style="stop-color:#3b82f6;stop-opacity:0" />
+                        </linearGradient>
+                    </defs>
+                    
+                    <!-- Grid lines -->
+                    <line x1="0" y1="37.5" x2="350" y2="37.5" stroke="#334155" stroke-width="1" stroke-dasharray="4,4"/>
+                    <line x1="0" y1="75" x2="350" y2="75" stroke="#334155" stroke-width="1" stroke-dasharray="4,4"/>
+                    <line x1="0" y1="112.5" x2="350" y2="112.5" stroke="#334155" stroke-width="1" stroke-dasharray="4,4"/>
+                    
+                    <!-- Area fill -->
+                    <path class="chart-area" d="M0,120 Q30,100 60,95 T120,85 T180,70 T240,50 T300,30 T350,25 L350,150 L0,150 Z"/>
+                    
+                    <!-- Line -->
+                    <path class="chart-line" fill="none" stroke="#3b82f6" stroke-width="3" d="M0,120 Q30,100 60,95 T120,85 T180,70 T240,50 T300,30 T350,25"/>
+                    
+                    <!-- Data points -->
+                    <circle cx="300" cy="30" r="5" fill="#3b82f6"/>
+                    <circle cx="300" cy="30" r="8" fill="rgba(59, 130, 246, 0.3)"/>
+                    
+                    <!-- Tooltip -->
+                    <rect x="270" y="5" width="60" height="24" rx="6" fill="#1e293b" stroke="#334155"/>
+                    <text x="300" y="21" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="600">$4,832</text>
+                </svg>
+                
+                <!-- Y-axis labels -->
+                <div class="absolute left-0 top-0 h-full flex flex-col justify-between text-xs text-slate-600 -ml-1">
+                    <span>$5K</span>
+                    <span>$4K</span>
+                    <span>$3K</span>
+                    <span>$2K</span>
+                    <span>$1K</span>
+                </div>
+                
+                <!-- X-axis labels -->
+                <div class="absolute bottom-0 left-0 right-0 flex justify-between text-xs text-slate-600">
+                    <span>1日</span>
+                    <span>8日</span>
+                    <span>15日</span>
+                    <span>22日</span>
+                    <span>30日</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Metrics Grid -->
+        <div class="grid grid-cols-2 gap-3">
+            <!-- MRR -->
+            <div class="metric-card rounded-2xl p-4">
+                <div class="flex items-center gap-2 mb-2">
+                    <div class="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-dollar-sign text-blue-400 text-sm"></i>
+                    </div>
+                    <span class="text-slate-400 text-xs">MRR</span>
+                </div>
+                <div class="text-2xl font-bold text-white mb-1">$48.3K</div>
+                <div class="flex items-center gap-1 text-green-400 text-xs">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>+8.2%</span>
+                </div>
+            </div>
+            
+            <!-- Churn -->
+            <div class="metric-card rounded-2xl p-4">
+                <div class="flex items-center gap-2 mb-2">
+                    <div class="w-8 h-8 bg-red-500/20 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-user-minus text-red-400 text-sm"></i>
+                    </div>
+                    <span class="text-slate-400 text-xs">流失率</span>
+                </div>
+                <div class="text-2xl font-bold text-white mb-1">2.1%</div>
+                <div class="flex items-center gap-1 text-red-400 text-xs">
+                    <i class="fas fa-arrow-down"></i>
+                    <span>-0.3%</span>
+                </div>
+            </div>
+            
+            <!-- LTV -->
+            <div class="metric-card rounded-2xl p-4">
+                <div class="flex items-center gap-2 mb-2">
+                    <div class="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-gem text-purple-400 text-sm"></i>
+                    </div>
+                    <span class="text-slate-400 text-xs">LTV</span>
+                </div>
+                <div class="text-2xl font-bold text-white mb-1">$2,847</div>
+                <div class="flex items-center gap-1 text-green-400 text-xs">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>+15.4%</span>
+                </div>
+            </div>
+            
+            <!-- CAC -->
+            <div class="metric-card rounded-2xl p-4">
+                <div class="flex items-center gap-2 mb-2">
+                    <div class="w-8 h-8 bg-orange-500/20 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-bullseye text-orange-400 text-sm"></i>
+                    </div>
+                    <span class="text-slate-400 text-xs">CAC</span>
+                </div>
+                <div class="text-2xl font-bold text-white mb-1">$127</div>
+                <div class="flex items-center gap-1 text-green-400 text-xs">
+                    <i class="fas fa-arrow-down"></i>
+                    <span>-5.8%</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Top Products -->
+        <div class="glass-card rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-white font-semibold">热门产品</h2>
+                <button class="text-blue-400 text-sm">查看全部</button>
+            </div>
+            
+            <div class="space-y-4">
+                <!-- Product 1 -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-blue-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-crown text-blue-400"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-white text-sm font-medium">企业版订阅</span>
+                            <span class="text-white text-sm font-semibold">$28.5K</span>
+                        </div>
+                        <div class="progress-bar h-1.5 w-full">
+                            <div class="progress-fill bg-blue-500" style="width: 72%"></div>
+                        </div>
+                        <p class="text-slate-500 text-xs mt-1">占比 58.9% · +12.3%</p>
+                    </div>
+                </div>
+                
+                <!-- Product 2 -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-purple-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-rocket text-purple-400"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-white text-sm font-medium">专业版订阅</span>
+                            <span class="text-white text-sm font-semibold">$12.3K</span>
+                        </div>
+                        <div class="progress-bar h-1.5 w-full">
+                            <div class="progress-fill bg-purple-500" style="width: 45%"></div>
+                        </div>
+                        <p class="text-slate-500 text-xs mt-1">占比 25.5% · +8.7%</p>
+                    </div>
+                </div>
+                
+                <!-- Product 3 -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-green-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-box text-green-400"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-white text-sm font-medium">企业套件</span>
+                            <span class="text-white text-sm font-semibold">$5.2K</span>
+                        </div>
+                        <div class="progress-bar h-1.5 w-full">
+                            <div class="progress-fill bg-green-500" style="width: 28%"></div>
+                        </div>
+                        <p class="text-slate-500 text-xs mt-1">占比 10.8% · +15.2%</p>
+                    </div>
+                </div>
+                
+                <!-- Product 4 -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-orange-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-headset text-orange-400"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-white text-sm font-medium">技术支持</span>
+                            <span class="text-white text-sm font-semibold">$2.3K</span>
+                        </div>
+                        <div class="progress-bar h-1.5 w-full">
+                            <div class="progress-fill bg-orange-500" style="width: 15%"></div>
+                        </div>
+                        <p class="text-slate-500 text-xs mt-1">占比 4.8% · +3.1%</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Growth Summary -->
+        <div class="glass-card rounded-2xl p-4 bg-gradient-to-br from-blue-500/10 to-purple-500/10">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-500 rounded-2xl flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-chart-bar text-white text-lg"></i>
+                </div>
+                <div class="flex-1">
+                    <h3 class="text-white font-semibold">月度总结</h3>
+                    <p class="text-slate-400 text-sm">您的业务继续保持稳健增长</p>
+                </div>
+                <i class="fas fa-chevron-right text-slate-600"></i>
+            </div>
+        </div>
+    </main>
+    
+    <!-- TabBar -->
+    <nav class="tabbar fixed bottom-0 left-0 right-0 h-20 px-2 flex items-center justify-around z-50">
+        <button onclick="navigateTo('home')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-home"></i>
+            </div>
+            <span class="text-[10px] font-medium">首页</span>
+        </button>
+        
+        <button onclick="navigateTo('ai-assistant')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-robot"></i>
+            </div>
+            <span class="text-[10px] font-medium">AI助手</span>
+        </button>
+        
+        <button onclick="navigateTo('analytics')" class="tab-item active flex flex-col items-center gap-1 py-2 px-4">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center bg-blue-500/15">
+                <i class="fas fa-chart-pie text-blue-400"></i>
+            </div>
+            <span class="text-[10px] font-medium">数据</span>
+        </button>
+        
+        <button onclick="navigateTo('projects')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-tasks"></i>
+            </div>
+            <span class="text-[10px] font-medium">任务</span>
+        </button>
+        
+        <button onclick="navigateTo('more')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-ellipsis-h"></i>
+            </div>
+            <span class="text-[10px] font-medium">更多</span>
+        </button>
+    </nav>
+    
+    <script>
+        function navigateTo(page) {
+            if (window.parent !== window) {
+                window.parent.postMessage({ type: 'navigate', page: page }, '*');
+            } else {
+                window.location.href = page + '.html';
+            }
+        }
+        
+        function setFilter(element, period) {
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            element.classList.add('active');
+            
+            // Simulate data refresh
+            const labels = document.querySelectorAll('.progress-fill');
+            labels.forEach(fill => {
+                const currentWidth = parseFloat(fill.style.width);
+                fill.style.width = (currentWidth + (Math.random() - 0.5) * 10) + '%';
+            });
+        }
+    </script>
+</body>
+</html>

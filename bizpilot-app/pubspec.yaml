@@ -1,0 +1,44 @@
+name: bizpilot_app
+description: "BizPilot AI - AI驱动的商业指挥中心"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # 状态管理
+  flutter_bloc: ^8.1.3
+  provider: ^6.1.1
+  
+  # 路由
+  go_router: ^13.0.0
+  
+  # 网络请求
+  dio: ^5.4.0
+  
+  # 本地存储
+  shared_preferences: ^2.2.2
+  
+  # 图表
+  fl_chart: ^0.66.0
+  
+  # 国际化
+  intl: ^0.18.1
+  
+  # UI组件
+  cupertino_icons: ^1.0.6
+  google_fonts: ^6.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.1
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/images/

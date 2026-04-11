@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>首页 - BizPilot AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                            600: '#475569',
+                            500: '#64748b',
+                            400: '#94a3b8',
+                            300: '#cbd5e1',
+                            200: '#e2e8f0',
+                            100: '#f1f5f9',
+                            50: '#f8fafc'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* Hide scrollbar but allow scroll */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Glassmorphism card */
+        .glass-card {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .glass-card:hover {
+            background: rgba(30, 41, 59, 0.8);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Gradient text */
+        .gradient-text {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        /* Revenue card gradient */
+        .revenue-gradient {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(139, 92, 246, 0.2) 100%);
+        }
+        
+        /* Stat cards */
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        
+        .glass-card:hover .stat-icon {
+            transform: scale(1.1);
+        }
+        
+        /* Quick actions */
+        .quick-action {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+        
+        .quick-action:active {
+            transform: scale(0.95);
+        }
+        
+        .quick-action:hover {
+            background: rgba(51, 65, 85, 0.8);
+        }
+        
+        /* TabBar */
+        .tabbar {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(51, 65, 85, 0.5);
+        }
+        
+        .tab-item {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .tab-item.active {
+            color: #3b82f6;
+        }
+        
+        .tab-item.active .tab-icon {
+            background: rgba(59, 130, 246, 0.15);
+        }
+        
+        .tab-icon {
+            transition: all 0.3s ease;
+        }
+        
+        /* Animated number */
+        .animated-number {
+            font-variant-numeric: tabular-nums;
+            transition: all 0.3s ease;
+        }
+        
+        /* Pull to refresh */
+        .pull-indicator {
+            position: fixed;
+            top: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 100;
+        }
+        
+        .pull-indicator.show {
+            opacity: 1;
+        }
+        
+        .pull-indicator i {
+            animation: bounce-down 1s ease infinite;
+        }
+        
+        @keyframes bounce-down {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(5px); }
+        }
+        
+        /* Skeleton loading */
+        .skeleton {
+            background: linear-gradient(90deg, rgba(51, 65, 85, 0.3) 25%, rgba(51, 65, 85, 0.5) 50%, rgba(51, 65, 85, 0.3) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        
+        /* Activity item animation */
+        .activity-item {
+            animation: fadeInUp 0.5s ease forwards;
+            opacity: 0;
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .activity-item:nth-child(1) { animation-delay: 0.1s; }
+        .activity-item:nth-child(2) { animation-delay: 0.2s; }
+        .activity-item:nth-child(3) { animation-delay: 0.3s; }
+        
+        /* Notification badge pulse */
+        .notification-badge {
+            animation: pulse-badge 2s ease infinite;
+        }
+        
+        @keyframes pulse-badge {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        /* Ripple effect */
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(59, 130, 246, 0.3);
+            transform: scale(0);
+            animation: ripple-effect 0.6s ease-out;
+            pointer-events: none;
+        }
+        
+        @keyframes ripple-effect {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+        
+        /* Toast notification */
+        .page-toast {
+            position: fixed;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background: rgba(30, 41, 59, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+            border-radius: 12px;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 200;
+            opacity: 0;
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+        
+        .page-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body class="no-scrollbar">
+    <!-- Pull Indicator -->
+    <div class="pull-indicator" id="pull-indicator">
+        <i class="fas fa-chevron-down text-blue-400 mb-2"></i>
+        <span class="text-slate-400 text-xs">下拉刷新</span>
+    </div>
+    
+    <!-- Toast -->
+    <div class="page-toast" id="page-toast">
+        <i class="fas fa-check-circle text-green-400"></i>
+        <span class="text-white text-sm" id="toast-text">操作成功</span>
+    </div>
+    
+    <!-- Status Bar -->
+    <div class="h-12 px-6 flex items-center justify-between bg-slate-900/80 backdrop-blur-xl sticky top-0 z-50">
+        <div class="text-sm font-medium" id="status-time">9:41</div>
+        <div class="flex items-center gap-1.5">
+            <i class="fas fa-signal text-xs"></i>
+            <i class="fas fa-wifi text-xs"></i>
+            <i class="fas fa-battery-full text-xs"></i>
+        </div>
+    </div>
+    
+    <!-- Main Content -->
+    <main class="pb-24 px-4 pt-4">
+        <!-- Welcome Section -->
+        <div class="mb-6">
+            <p class="text-slate-400 text-sm mb-1" id="greeting">Good Morning</p>
+            <h1 class="text-2xl font-bold text-white flex items-center gap-2">
+                <span id="user-name">Alex Johnson</span>
+                <span class="text-2xl">👋</span>
+            </h1>
+        </div>
+        
+        <!-- Revenue Card -->
+        <div class="glass-card rounded-2xl p-5 mb-5 revenue-gradient relative overflow-hidden cursor-pointer" onclick="onRevenueCardClick()">
+            <div class="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-full blur-3xl"></div>
+            <div class="absolute -top-10 -right-10 w-20 h-20 bg-blue-500/10 rounded-full blur-2xl"></div>
+            <div class="relative">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-slate-400 text-sm">总收入</span>
+                    <span class="px-2 py-1 bg-green-500/20 text-green-400 text-xs font-medium rounded-lg flex items-center gap-1">
+                        <i class="fas fa-arrow-up text-[10px]"></i>
+                        <span id="growth-rate">12.5</span>%
+                    </span>
+                </div>
+                <div class="text-3xl font-bold text-white mb-1">
+                    $<span class="animated-number" id="total-revenue">48,329</span>
+                </div>
+                <p class="text-slate-500 text-xs">相比上月增长</p>
+            </div>
+            <!-- Ripple container -->
+            <div id="revenue-ripple" class="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none"></div>
+        </div>
+        
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-3 gap-3 mb-6">
+            <!-- Customers -->
+            <div class="glass-card rounded-2xl p-4 text-center cursor-pointer" onclick="animateStat(this, 'customers')">
+                <div class="stat-icon bg-blue-500/20 mx-auto mb-3">
+                    <i class="fas fa-users text-blue-400"></i>
+                </div>
+                <div class="text-xl font-bold text-white mb-1 animated-number" id="customers-count">2,847</div>
+                <div class="text-slate-500 text-xs">客户</div>
+            </div>
+            
+            <!-- Tasks -->
+            <div class="glass-card rounded-2xl p-4 text-center cursor-pointer" onclick="animateStat(this, 'tasks')">
+                <div class="stat-icon bg-purple-500/20 mx-auto mb-3">
+                    <i class="fas fa-list-check text-purple-400"></i>
+                </div>
+                <div class="text-xl font-bold text-white mb-1 animated-number" id="tasks-count">23</div>
+                <div class="text-slate-500 text-xs">待办任务</div>
+            </div>
+            
+            <!-- Insights -->
+            <div class="glass-card rounded-2xl p-4 text-center cursor-pointer" onclick="animateStat(this, 'insights')">
+                <div class="stat-icon bg-green-500/20 mx-auto mb-3">
+                    <i class="fas fa-lightbulb text-green-400"></i>
+                </div>
+                <div class="text-xl font-bold text-white mb-1 animated-number" id="insights-count">7</div>
+                <div class="text-slate-500 text-xs">新洞察</div>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="mb-6">
+            <h2 class="text-lg font-semibold text-white mb-4">快捷操作</h2>
+            <div class="grid grid-cols-4 gap-3">
+                <button onclick="navigateTo('analytics'); showPageToast('打开数据分析')" class="quick-action glass-card rounded-2xl p-4 flex flex-col items-center gap-2 relative overflow-hidden">
+                    <div class="w-10 h-10 bg-blue-500/20 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-chart-line text-blue-400"></i>
+                    </div>
+                    <span class="text-xs text-slate-300">报告</span>
+                </button>
+                
+                <button onclick="navigateTo('analytics'); showPageToast('查看趋势分析')" class="quick-action glass-card rounded-2xl p-4 flex flex-col items-center gap-2 relative overflow-hidden">
+                    <div class="w-10 h-10 bg-purple-500/20 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-trending-up text-purple-400"></i>
+                    </div>
+                    <span class="text-xs text-slate-300">趋势</span>
+                </button>
+                
+                <button onclick="showPageToast('日程功能开发中')" class="quick-action glass-card rounded-2xl p-4 flex flex-col items-center gap-2 relative overflow-hidden">
+                    <div class="w-10 h-10 bg-orange-500/20 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-calendar text-orange-400"></i>
+                    </div>
+                    <span class="text-xs text-slate-300">日程</span>
+                </button>
+                
+                <button onclick="navigateTo('ai-assistant'); showPageToast('打开AI助手')" class="quick-action glass-card rounded-2xl p-4 flex flex-col items-center gap-2 relative overflow-hidden">
+                    <div class="w-10 h-10 bg-green-500/20 rounded-xl flex items-center justify-center">
+                        <i class="fas fa-robot text-green-400"></i>
+                    </div>
+                    <span class="text-xs text-slate-300">AI扫描</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Recent Activity -->
+        <div class="mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-white flex items-center gap-2">
+                    最近活动
+                    <span class="notification-badge w-2 h-2 bg-red-500 rounded-full"></span>
+                </h2>
+                <button onclick="showPageToast('查看全部活动')" class="text-blue-400 text-sm hover:underline">查看全部</button>
+            </div>
+            
+            <div class="space-y-3" id="activity-list">
+                <!-- Activity Item 1 -->
+                <div class="activity-item glass-card rounded-2xl p-4 flex items-center gap-4 cursor-pointer" onclick="showActivityDetail(1)">
+                    <div class="w-10 h-10 bg-green-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-dollar-sign text-green-400"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-white text-sm font-medium truncate">新订单成交</p>
+                        <p class="text-slate-500 text-xs">Q2 Marketing Campaign</p>
+                    </div>
+                    <div class="text-green-400 text-sm font-medium">+$2,340</div>
+                </div>
+                
+                <!-- Activity Item 2 -->
+                <div class="activity-item glass-card rounded-2xl p-4 flex items-center gap-4 cursor-pointer" onclick="showActivityDetail(2)">
+                    <div class="w-10 h-10 bg-blue-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-user-plus text-blue-400"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-white text-sm font-medium truncate">新客户注册</p>
+                        <p class="text-slate-500 text-xs">Acme Corporation</p>
+                    </div>
+                    <div class="text-slate-400 text-xs">刚刚</div>
+                </div>
+                
+                <!-- Activity Item 3 -->
+                <div class="activity-item glass-card rounded-2xl p-4 flex items-center gap-4 cursor-pointer" onclick="showActivityDetail(3)">
+                    <div class="w-10 h-10 bg-purple-500/20 rounded-xl flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-check-circle text-purple-400"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-white text-sm font-medium truncate">任务完成</p>
+                        <p class="text-slate-500 text-xs">产品发布 v2.0 审核</p>
+                    </div>
+                    <div class="text-slate-400 text-xs">10分钟前</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- AI Insight Card -->
+        <div class="glass-card rounded-2xl p-5 bg-gradient-to-br from-blue-500/10 to-purple-500/10 mb-6 cursor-pointer" onclick="navigateTo('ai-assistant')">
+            <div class="flex items-start gap-4">
+                <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-purple-500 rounded-2xl flex items-center justify-center flex-shrink-0">
+                    <i class="fas fa-robot text-white text-lg"></i>
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center gap-2 mb-2">
+                        <h3 class="text-white font-semibold">AI 洞察</h3>
+                        <span class="px-2 py-0.5 bg-blue-500/30 text-blue-300 text-[10px] rounded-full animate-pulse">NEW</span>
+                    </div>
+                    <p class="text-slate-400 text-sm leading-relaxed">您的客户留存率相比行业基准高出15%，建议加大对付费客户的个性化服务投入。</p>
+                    <button class="mt-3 text-blue-400 text-sm font-medium flex items-center gap-1">
+                        与AI对话 <i class="fas fa-arrow-right text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- TabBar -->
+    <nav class="tabbar fixed bottom-0 left-0 right-0 h-20 px-2 flex items-center justify-around z-50">
+        <button onclick="navigateTo('home')" class="tab-item active flex flex-col items-center gap-1 py-2 px-4">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center bg-blue-500/15">
+                <i class="fas fa-home text-blue-400"></i>
+            </div>
+            <span class="text-[10px] font-medium">首页</span>
+        </button>
+        
+        <button onclick="navigateTo('ai-assistant')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-robot"></i>
+            </div>
+            <span class="text-[10px] font-medium">AI助手</span>
+        </button>
+        
+        <button onclick="navigateTo('analytics')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-chart-pie"></i>
+            </div>
+            <span class="text-[10px] font-medium">数据</span>
+        </button>
+        
+        <button onclick="navigateTo('projects')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-tasks"></i>
+            </div>
+            <span class="text-[10px] font-medium">任务</span>
+        </button>
+        
+        <button onclick="navigateTo('more')" class="tab-item flex flex-col items-center gap-1 py-2 px-4 text-slate-500">
+            <div class="tab-icon w-10 h-10 rounded-xl flex items-center justify-center">
+                <i class="fas fa-ellipsis-h"></i>
+            </div>
+            <span class="text-[10px] font-medium">更多</span>
+        </button>
+    </nav>
+    
+    <script>
+        // Update time
+        function updateTime() {
+            const now = new Date();
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            document.getElementById('status-time').textContent = `${hours}:${minutes}`;
+            
+            // Update greeting
+            const greeting = document.getElementById('greeting');
+            const hour = now.getHours();
+            if (hour < 6) greeting.textContent = '凌晨好';
+            else if (hour < 9) greeting.textContent = '早上好';
+            else if (hour < 12) greeting.textContent = '上午好';
+            else if (hour < 14) greeting.textContent = '中午好';
+            else if (hour < 18) greeting.textContent = '下午好';
+            else if (hour < 22) greeting.textContent = '晚上好';
+            else greeting.textContent = '夜深了';
+        }
+        updateTime();
+        setInterval(updateTime, 60000);
+        
+        // Animated number counter
+        function animateNumber(element, target, duration = 1000) {
+            const start = 0;
+            const startTime = performance.now();
+            const isFloat = target.toString().includes('.');
+            const decimals = isFloat ? (target.toString().split('.')[1] || '').length : 0;
+            
+            function update(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const easeOut = 1 - Math.pow(1 - progress, 3);
+                const current = start + (target - start) * easeOut;
+                
+                if (isFloat) {
+                    element.textContent = current.toFixed(decimals);
+                } else {
+                    element.textContent = Math.floor(current).toLocaleString();
+                }
+                
+                if (progress < 1) {
+                    requestAnimationFrame(update);
+                }
+            }
+            
+            requestAnimationFrame(update);
+        }
+        
+        // Animate stat on click
+        function animateStat(element, type) {
+            // Add ripple effect
+            const ripple = document.createElement('div');
+            ripple.className = 'ripple';
+            ripple.style.left = '50%';
+            ripple.style.top = '50%';
+            ripple.style.width = '20px';
+            ripple.style.height = '20px';
+            ripple.style.marginLeft = '-10px';
+            ripple.style.marginTop = '-10px';
+            element.appendChild(ripple);
+            
+            setTimeout(() => ripple.remove(), 600);
+            
+            // Animate number
+            let target, elementId;
+            switch(type) {
+                case 'customers':
+                    target = 2847;
+                    elementId = 'customers-count';
+                    break;
+                case 'tasks':
+                    target = 23;
+                    elementId = 'tasks-count';
+                    break;
+                case 'insights':
+                    target = 7;
+                    elementId = 'insights-count';
+                    break;
+            }
+            
+            const el = document.getElementById(elementId);
+            animateNumber(el, target);
+            
+            // Haptic feedback simulation
+            element.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                element.style.transform = '';
+            }, 150);
+        }
+        
+        // Revenue card click
+        function onRevenueCardClick() {
+            const rippleContainer = document.getElementById('revenue-ripple');
+            const ripple = document.createElement('div');
+            ripple.className = 'ripple';
+            ripple.style.left = '50%';
+            ripple.style.top = '50%';
+            ripple.style.width = '50px';
+            ripple.style.height = '50px';
+            ripple.style.marginLeft = '-25px';
+            ripple.style.marginTop = '-25px';
+            rippleContainer.appendChild(ripple);
+            
+            setTimeout(() => ripple.remove(), 600);
+            
+            // Navigate to analytics
+            setTimeout(() => {
+                navigateTo('analytics');
+            }, 300);
+        }
+        
+        // Navigate to page
+        function navigateTo(page) {
+            if (window.parent !== window) {
+                window.parent.postMessage({ type: 'navigate', page: page }, '*');
+            } else {
+                window.location.href = page + '.html';
+            }
+        }
+        
+        // Show page toast
+        function showPageToast(message) {
+            const toast = document.getElementById('page-toast');
+            const toastText = document.getElementById('toast-text');
+            toastText.textContent = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+        
+        // Show activity detail
+        function showActivityDetail(id) {
+            const messages = [
+                '查看订单详情：+$2,340',
+                '客户 Acme Corporation 已注册',
+                '产品发布审核已完成'
+            ];
+            showPageToast(messages[id - 1] || '活动详情');
+        }
+        
+        // Pull to refresh
+        let pullStartY = 0;
+        let isPulling = false;
+        
+        document.addEventListener('touchstart', (e) => {
+            if (window.scrollY === 0) {
+                pullStartY = e.touches[0].pageY;
+                isPulling = false;
+            }
+        }, { passive: true });
+        
+        document.addEventListener('touchmove', (e) => {
+            if (window.scrollY === 0 && e.touches[0].pageY > pullStartY) {
+                const diff = e.touches[0].pageY - pullStartY;
+                if (diff > 50) {
+                    isPulling = true;
+                    document.getElementById('pull-indicator').classList.add('show');
+                }
+            }
+        }, { passive: true });
+        
+        document.addEventListener('touchend', () => {
+            if (isPulling) {
+                document.getElementById('pull-indicator').classList.remove('show');
+                // Refresh data
+                animateNumber(document.getElementById('total-revenue'), 48329);
+                animateNumber(document.getElementById('customers-count'), 2847);
+                animateNumber(document.getElementById('tasks-count'), 23);
+                animateNumber(document.getElementById('insights-count'), 7);
+                showPageToast('数据已刷新');
+                isPulling = false;
+            }
+        }, { passive: true });
+        
+        // Initial animation
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                animateNumber(document.getElementById('total-revenue'), 48329);
+            }, 300);
+            setTimeout(() => {
+                animateNumber(document.getElementById('customers-count'), 2847);
+            }, 500);
+            setTimeout(() => {
+                animateNumber(document.getElementById('tasks-count'), 23);
+            }, 700);
+            setTimeout(() => {
+                animateNumber(document.getElementById('insights-count'), 7);
+            }, 900);
+        });
+        
+        // Send ready message to parent
+        if (window.parent !== window) {
+            window.parent.postMessage({ type: 'loading', show: false }, '*');
+        }
+    </script>
+</body>
+</html>
